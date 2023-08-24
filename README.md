@@ -104,6 +104,17 @@ We give a example of sampling the query graph for the knowledge graph FB15k-237,
 python data_preparation/sample_query.py --output_folder data/FB15k-237-EFOX-final --data_folder data/FB15k-237-EFOX-final --num_positive 1000 --num_negative 500
 ```
 
+### 2.3 Sample the inductive query
+Similarly, we can also sample inductive query
+
+We give a example of sampling the inductive query graph for the knowledge graph FB15k-237, the new knowledge graph should be downloaded from
+[here](https://drive.google.com/drive/folders/1kqnRdpcnVdBfbY8eVRIoVUgXdgkU8qd4?usp=sharing), and put into the 'data/FB15k-237-EFOX-inductive' folder,
+then, run the following
+
+```angular2html
+python data_preparation/sample_query.py --output_folder data/FB15k-237-EFOX-inductive --data_folder data/FB15k-237-EFOX-inductive --num_positive 1000 --num_negative 500 --inductive True
+```
+
 ## 3. Reproduce the result of the paper.
 
 ### 3.1 Query embedding method
