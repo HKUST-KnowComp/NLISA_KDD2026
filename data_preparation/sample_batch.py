@@ -29,4 +29,3 @@ if __name__ == "__main__":
         print(command, '\n')
         os.system(command)
         print("launched")
-

@@ -35,7 +35,7 @@ parser = argparse.ArgumentParser()
 #parser.add_argument("--output_name", type=str, default='new-qaa')
 parser.add_argument("--double_check", type=float, default=-0.01)
 parser.add_argument("--output_folder", type=str, default='data/FB15k-237-EFO1ex-raw')
-parser.add_argument("--data_folder", type=str, default='data/FB15k-237-EFO1ex-raw')
+parser.add_argument("--data_folder", type=str, default='data/NELL-EFOX')
 parser.add_argument("--num_positive", type=int, default=800)
 parser.add_argument("--num_negative", type=int, default=400)
 parser.add_argument('--mode', choices=['train', 'valid', 'test'], default='test')
@@ -332,7 +332,7 @@ if __name__ == "__main__":
                 useful_num += 1
             all_qa_dict.add(str(old_data[exist_lstr][i][0]))
         '''
-        if args.mode == 'easy':
+        if args.mode == 'train':
             all_query = sample_one_formula_query(lstr, None, train_kg, args.num_positive - useful_num, args.mode,
                                                  args.meaningful_negation, args.double_check, args.negation_tolerance,
                                                  args.ncpus, args.max_ans, all_qa_dict)

@@ -281,10 +281,110 @@ def convert_beta_folder(beta_folder, output_folder):
     with open(osp.join(output_folder, 'test-qaa.json'), 'wt') as f:
         json.dump(lstr_xy_dict, f)
 
+def convert_beta_folder_inductive(beta_folder, output_folder):
+    """
+    Convert the folder of beta dataset into the output data
+    the structure of the beta folder
+        indices
+        - ent2id.pkl
+        - id2ent.pkl
+        - id2rel.pkl
+        - rel2id.pkl
+
+        knowledge graphs and queries
+        {test/valid/train}.txt
+
+        train_queries
+        train-queries.pkl
+        train-answers.pkl
+
+        evaluation queries
+        {test/valid}-queries.pkl
+        {test/valid}-easy-answers.pkl
+        {test/valid}-hard-answers.pkl
+
+    the structure of output folder
+        kgindex.json: aggregrates the indices files into one
+                      used by the KGIndex.load()
+        {train/test/valid}.tsv: triple information in the tsv
+                                used by KnowledgeGraph.create()
+        {train/test/valid}_qaa.json: dictionary
+            key: lstr of each type
+            value: List of triples (mapping dict, easy_answer, hard_answer)
+            for train, the hard answer is empty list
+
+    """
+
+    # build knowledge graph indices
+
+    print("converting KGIndex")
+
+    os.makedirs(output_folder, exist_ok=True)
+
+    kgidx = KGIndex()
+    with open(osp.join(beta_folder, 'og_mappings.pkl'), 'rb') as f:
+        all_mappings = pickle.load(f)
+    id_to_entity, id_to_relation = all_mappings['e2id'], all_mappings['r2id']
+    entity_to_id = {v: k for k, v in id_to_entity.items()}
+    relation_to_id = {v: k for k, v in id_to_relation.items()}
+    eids = []
+    for name, eid in entity_to_id.items():
+        kgidx.register_entity(name, eid)
+        eids.append(eid)
+    assert max(eids) - min(eids) + 1 == len(kgidx.map_entity_name_to_id)
+
+    rids = []
+    for name, rid in relation_to_id.items():
+        kgidx.register_relation(name, rid)
+        rids.append(rid)
+    assert max(rids) - min(rids) + 1 == len(kgidx.map_relation_name_to_id)
+
+    print("dump converted KGIndex")
+    kgidx.dump(osp.join(output_folder, 'kgindex.json'))
+    kgidx = KGIndex.load(osp.join(output_folder, 'kgindex.json'))
+
+    # train knowledge graphs
+    print("converting train KnowledgeGraph")
+    train_kg = KnowledgeGraph.create(
+        triple_files=osp.join(beta_folder, 'train_graph.txt'),
+        kgindex=kgidx)
+    print("dump converted train KnowledgeGraph")
+    train_kg.dump(osp.join(output_folder, 'train_kg.tsv'))
+
+    print("converting valid KnowledgeGraph")
+    valid_whole_kg = KnowledgeGraph.create(
+        triple_files=[osp.join(beta_folder, 'train_graph.txt'),
+                      osp.join(beta_folder, 'val_inference.txt'),
+                      osp.join(beta_folder, 'val_predict.txt')],
+        kgindex=kgidx)
+    valid_inference_kg = KnowledgeGraph.create(
+        triple_files=[osp.join(beta_folder, 'train_graph.txt'),
+                      osp.join(beta_folder, 'val_inference.txt')],
+        kgindex=kgidx)
+    print("dump converted valid KnowledgeGraph")
+    valid_inference_kg.dump(osp.join(output_folder, 'valid_inf_kg.tsv'))
+    valid_whole_kg.dump(osp.join(output_folder, 'valid_pre_kg.tsv'))
+
+    print("converting test KnowledgeGraph")
+    test_whole_kg = KnowledgeGraph.create(
+        triple_files=[osp.join(beta_folder, 'train_graph.txt'),
+                      osp.join(beta_folder, 'test_inference.txt'),
+                      osp.join(beta_folder, 'test_inference.txt')],
+        kgindex=kgidx)
+    test_inference_kg = KnowledgeGraph.create(
+        triple_files=[osp.join(beta_folder, 'train_graph.txt'),
+                      osp.join(beta_folder, 'test_inference.txt'),
+                      osp.join(beta_folder, 'test_inference.txt')],
+        kgindex=kgidx)
+    print("dump converted test KnowledgeGraph")
+    test_inference_kg.dump(osp.join(output_folder, 'test_inf_kg.tsv'))
+    test_whole_kg.dump(osp.join(output_folder, 'test_pre_kg.tsv'))
+
 
 if __name__ == "__main__":
     beta_folder = "/data/zwanggc/FirstOrderQueryEstimation/data/{}"
     output_folder = "./data/{}"
+    convert_beta_folder_inductive("data/FB15k-237-inductive", "data/FB15k-237-inductive")
 
     for dataset in [
         "FB15k-237-q2b",

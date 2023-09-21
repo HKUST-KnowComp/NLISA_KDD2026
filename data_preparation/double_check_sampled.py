@@ -1,3 +1,4 @@
+import shutil
 import sys
 import argparse
 import json
@@ -39,9 +40,9 @@ parser.add_argument("--num_negative", type=int, default=500)
 parser.add_argument('--mode', choices=['train', 'valid', 'test'], default='test')
 parser.add_argument("--skip_exist", type=bool, default=True)
 parser.add_argument("--sample_formula_scope", type=str, default='EFOX', choices=['real_EFO1', 'EFOX_minimal', 'EFOX'])
-parser.add_argument("--start_index", type=int, default=250)
-parser.add_argument("--end_index", type=int, default=740)
-parser.add_argument("--double_check_num", type=int, default=100)
+parser.add_argument("--start_index", type=int, default=100)
+parser.add_argument("--end_index", type=int, default=580)
+parser.add_argument("--double_check_num", type=int, default=10)
 parser.add_argument("--use_constraint", type=bool, default=True)
 
 
@@ -84,36 +85,30 @@ if __name__ == "__main__":
                 easy_ans_set = set(tuple(ans) for ans in easy_ans_dict[f_str])
                 hard_ans_set = set(tuple(ans) for ans in hard_ans_dict[f_str])
                 fof.append_qa_instances(qa_dict)
-                if 'f2' in lstr or args.use_constraint:
+                if args.use_constraint:
                     neglect_negation_list = []
                     for pred in fof.predicate_dict.values():
                         if pred.negated:
                             neglect_negation_list.append(pred.name)
                     assert len(neglect_negation_list) <= 1
-                    if len(neglect_negation_list) != 1:
-                        break
-                    neg_pred = fof.predicate_dict[neglect_negation_list[0]]
-                    nh, nt = neg_pred.head.name, neg_pred.tail.name
-                    if ('s' in nh and 'e' in nt) or ('e' in nh and 's' in nt):
-                        print(fid, 'need to check')
-                        efpo_constraint = fof.formula_list[0].deterministic_query_set(0, test_kg, neglect_negation_list,
-                                                                                      True)
-                        skip_ans = fof.formula_list[0].deterministic_query_set_with_initialization(0, test_kg, neglect_negation_list,
-                                                                                                   False,
-                                                                                                   efpo_constraint)
-                        full_ans = fof.formula_list[0].deterministic_query_set_with_initialization(0, test_kg, None,
-                                                                                                   False,
-                                                                                                   efpo_constraint)
-                        part_ans = fof.formula_list[0].deterministic_query_set_with_initialization(0, valid_kg, None,
-                                                                                                   False,
-                                                                                                   efpo_constraint)
-                    else:
-                        continue
+                    #if len(neglect_negation_list) != 1:
+                        #break
+                    #neg_pred = fof.predicate_dict[neglect_negation_list[0]]
+                    #nh, nt = neg_pred.head.name, neg_pred.tail.name
+                    #print(fid, 'need to check')
+                    efpo_constraint = fof.formula_list[0].deterministic_query_set(0, test_kg, neglect_negation_list,
+                                                                                  True)
+                    #  skip_ans = fof.formula_list[0].deterministic_query_set_with_initialization(0, test_kg, neglect_negation_list, False, efpo_constraint)
+                    full_ans = fof.formula_list[0].deterministic_query_set_with_initialization(0, test_kg, None,
+                                                                                               False,
+                                                                                               efpo_constraint)
+                    part_ans = fof.formula_list[0].deterministic_query_set_with_initialization(0, valid_kg, None,
+                                                                                               False,
+                                                                                               efpo_constraint)
                 else:
                     continue
                     full_ans = fof.formula_list[0].deterministic_query(0, test_kg)
                     part_ans = fof.formula_list[0].deterministic_query(0, valid_kg)
-
                 hard_ans = full_ans - part_ans
                 if part_ans == easy_ans_set and hard_ans == hard_ans_set:
                     pass
@@ -121,11 +116,17 @@ if __name__ == "__main__":
                     problem_list.append((lstr, fid, qa_dict))
                     print('problem', lstr, fid, qa_dict)
                     break
-                if skip_ans == full_ans:
-                    pass
-                else:  #  We have make sure the answer is correct by skip_ans is not the same as full_ans.
-                    break
+                #if skip_ans == full_ans:
+                    #pass
+                #else:  #  We have make sure the answer is correct by skip_ans is not the same as full_ans.
+                    #break
         else:
             print('warning, no file', output_file_name)
-    if len(problem_list) > 0:
-        print(problem_list)
+    for problem in problem_list:
+        lstr, fid, qa_dict = problem
+        print(lstr, fid, qa_dict)
+        output_file_name = osp.join(args.output_folder,
+                                    f'{args.mode}_{fid}_{args.sample_formula_scope}_qaa.json')
+        os.remove(output_file_name)
+        backup_file_name = osp.join('data/backup/NELL-EFOX-filtered', f'{args.mode}_{fid}_{args.sample_formula_scope}_qaa.json')
+        shutil.copyfile(backup_file_name, output_file_name)
