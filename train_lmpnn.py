@@ -94,6 +94,7 @@ negation_query = [
 ]
 
 newlstr2name = {  # new naming convention: m for multi edge, a for anchor node, c for circle
+    '((r1(s1,e1))&(!(r2(e1,f))))&(r3(s2,f))': 'pni',
     '((r1(s1,e1))&(r2(e1,f)))&(r3(e1,f))': '2m',
     '((r1(s1,e1))&(r2(e1,f)))&(!(r3(e1,f)))': '2nm',
     '(((r1(s1,e1))&(r2(e1,e2)))&(r3(e2,f)))&(r4(e1,e2))': '3mp',

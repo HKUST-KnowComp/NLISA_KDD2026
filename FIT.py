@@ -151,7 +151,7 @@ def cut_node_sub_problem(to_cut_node, adjacency_node_list, sub_graph: KnowledgeG
                                                conj_tnorm, exist_tnorm)
         new_candidate_set[adjacency_node] = adj_candidate_vec
     new_sub_graph, new_sub_neg_graph = kg_remove_node(sub_graph, to_cut_node), \
-                                       kg_remove_node(neg_sub_graph, to_cut_node)
+        kg_remove_node(neg_sub_graph, to_cut_node)
     new_candidate_set.pop(to_cut_node)
     sub_answer = solve_conjunctive(new_sub_graph, new_sub_neg_graph, r_matrix_list, new_candidate_set, conj_tnorm,
                                    exist_tnorm, now_variable, device, max_enumeration)
@@ -175,7 +175,7 @@ def find_enumerate_node(sub_graph: KnowledgeGraph, neg_sub_graph: KnowledgeGraph
 
 def find_leaf_node(sub_graph: KnowledgeGraph, neg_sub_graph: KnowledgeGraph, now_candidate, now_variable):
     """
-    Find a leaf node with least possible candidate. The now-asking variable is first.
+    Find a leaf node with least possible candidate. Always use constant entity first.
     """
     return_candidate = [None, None, 0]
     for node in now_candidate:
@@ -183,12 +183,12 @@ def find_leaf_node(sub_graph: KnowledgeGraph, neg_sub_graph: KnowledgeGraph, now
             *[sub_graph.h2t[node], sub_graph.t2h[node], neg_sub_graph.h2t[node],
               neg_sub_graph.t2h[node]])
         if len(adjacency_node_set) == 1:
-            if node == now_variable:
-                return node, list(adjacency_node_set)[0], True
+            if 's' in node:
+                return node, list(adjacency_node_set)[0], False
             candidate_num = torch.count_nonzero(now_candidate[node])
             if not return_candidate[0] or candidate_num < return_candidate[2]:
                 return_candidate = [node, list(adjacency_node_set)[0], candidate_num]
-    return return_candidate[0], return_candidate[1], False
+    return return_candidate[0], return_candidate[1], now_variable == return_candidate[0]
 
 
 @torch.no_grad()
@@ -207,7 +207,7 @@ def solve_conjunctive(positive_graph: KnowledgeGraph, negative_graph: KnowledgeG
         if being_asked_variable:
             next_variable = adjacency_node
             sub_pos_g, sub_neg_g = kg_remove_node(positive_graph, now_leaf_node), \
-                                   kg_remove_node(negative_graph, now_leaf_node)
+                kg_remove_node(negative_graph, now_leaf_node)
             sub_ans = solve_conjunctive(sub_pos_g, sub_neg_g, relation_matrix, now_candidate_set,
                                         conjunctive_tnorm, existential_tnorm, next_variable, device, max_enumeration)
             final_ans = extend_ans(now_leaf_node, adjacency_node, positive_graph, negative_graph, relation_matrix,
@@ -257,7 +257,7 @@ def solve_conjunctive(positive_graph: KnowledgeGraph, negative_graph: KnowledgeG
 
 @torch.no_grad()
 def solve_EFO1_new(DNF_formula, relation_matrix, conjunctive_tnorm, existential_tnorm, index, device,
-               max_enumeration):
+                   max_enumeration):
     torch.cuda.empty_cache()
     with torch.no_grad():
         sub_ans_list = []

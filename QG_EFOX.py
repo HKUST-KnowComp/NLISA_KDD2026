@@ -17,11 +17,11 @@ from src.utils.class_util import Writer
 from src.structure.geometric_graph import QueryGraph
 from src.structure.knowledge_graph import KnowledgeGraph
 from src.structure.knowledge_graph_index import KGIndex
-from fol import BetaEstimator4V, BoxEstimator, LogicEstimator, NLKEstimator, ConEstimator, FuzzQEstiamtor
+from fol import BetaEstimator4V, BoxEstimator, LogicEstimator, NLKEstimator, ConEstimator, FuzzQEstiamtor, exConEstimator
 from fol import order_bounds
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--config", type=str, default="config/train_model/LogicE_FB15k-237.yaml")
+parser.add_argument("--config", type=str, default="config/extended_tree/ConE_FB15k-237_EFO1ex.yaml")
 
 
 path_formula_list = ['r1(s1,f1)', '(r1(s1,e1))&(r2(e1,f1))', '(r1(s1,e1))&((r2(e1,e2))&(r3(e2,f1)))']
@@ -365,6 +365,8 @@ if __name__ == "__main__":
     elif model_name == 'ConE':
         model = ConEstimator(**model_params)
         allowed_norm = ['DeMorgan+MultiI', 'DNF+MultiIU']
+    elif model_name == 'exConE':
+        model = exConEstimator(**model_params)
     elif model_name == 'FuzzQE':
         model = FuzzQEstiamtor(**model_params)
     else:
@@ -389,9 +391,9 @@ if __name__ == "__main__":
     data_folder = configure['data']['data_folder']
     train_path_tm, train_other_tm = None, None
     if 'train' in configure['action']:
-        train_data_file = osp.join(data_folder, 'train-qaa.json')
+        train_data_file = osp.join(data_folder, 'train_qaa.json')
         train_all_tm = QueryAnsweringMixDataLoader(
-            osp.join(data_folder, 'train-qaa.json'),
+            osp.join(data_folder, 'train_qaa.json'),
             target_lstr=None,
             batch_size=train_config['batch_size'],
             shuffle=False,
@@ -429,6 +431,8 @@ if __name__ == "__main__":
     if 'train' not in configure['action']:
         assert train_config['steps'] == init_step
     all_formula_data = pd.read_csv(configure['evaluate']['formula_id_file'])
+    prefix = configure['data']['data_prefix']
+    training_logs = []
     with trange(init_step, train_config['steps'] + 1) as t:
         for step in t:
             # basic training step
@@ -467,7 +471,7 @@ if __name__ == "__main__":
                     for i, row in tqdm.tqdm(all_formula_data.iterrows(), total=len(all_formula_data)):
                         formula_id = row['formula_id']
                         formula = row['formula']
-                        data_path = osp.join(configure['data']['data_folder'], f'valid_{formula_id}_EFOX_qaa.json')
+                        data_path = osp.join(configure['data']['data_folder'], f'valid_{formula_id}_{prefix}_qaa.json')
                         if not osp.exists(data_path):
                             print(f'Warnings,{data_path} not exists!')
                             continue
@@ -501,7 +505,7 @@ if __name__ == "__main__":
                     for i, row in tqdm.tqdm(all_formula_data.iterrows(), total=len(all_formula_data)):
                         formula_id = row['formula_id']
                         formula = row['formula']
-                        data_path = osp.join(configure['data']['data_folder'], f'test_{formula_id}_EFOX_qaa.json')
+                        data_path = osp.join(configure['data']['data_folder'], f'test_{formula_id}_{prefix}_qaa.json')
                         if not osp.exists(data_path):
                             print(f'Warnings,{data_path} not exists!')
                             continue

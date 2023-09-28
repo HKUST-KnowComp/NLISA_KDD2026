@@ -785,9 +785,9 @@ def matrix_pair_filter(node1, node2, candidate1_list, sample_matrix, data_matrix
     candidate2_set = set()
     for candidate1 in candidate1_list:
         if sample_matrix[node1, node2] > 0:
-            candidate2_list = np.where(data_matrix[:, candidate1] >= sample_matrix[node1, node2])[0]
+            candidate2_list = np.where(data_matrix[candidate1] >= sample_matrix[node1, node2])[0]
         else:  # sample_matrix[node2, node1] > 0
-            candidate2_list = np.where(data_matrix[candidate1] >= sample_matrix[node2, node1])[0]
+            candidate2_list = np.where(data_matrix[:, candidate1] >= sample_matrix[node2, node1])[0]
         candidate2_set.update(set(candidate2_list))
     return candidate2_set
 
