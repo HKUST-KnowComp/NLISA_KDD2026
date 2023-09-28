@@ -32,22 +32,22 @@ query_2in = 'r1(s1,f)&!r2(s2,f)'
 query_2i = 'r1(s1,f)&r2(s2,f)'
 parser = argparse.ArgumentParser()
 #parser.add_argument("--output_name", type=str, default='new-qaa')
-parser.add_argument("--double_check", type=float, default=0.01)
-parser.add_argument("--output_folder", type=str, default='data/FB15k-EFOX-final')
-parser.add_argument("--data_folder", type=str, default='data/FB15k-EFOX-final')
-parser.add_argument("--num_positive", type=int, default=800)
-parser.add_argument("--num_negative", type=int, default=400)
+parser.add_argument("--double_check", type=float, default=-0.01)
+parser.add_argument("--output_folder", type=str, default='data/FB15k-237-EFOX-filtered')
+parser.add_argument("--data_folder", type=str, default='data/FB15k-237-EFOX-filtered')
+parser.add_argument("--num_positive", type=int, default=20000)
+parser.add_argument("--num_negative", type=int, default=5000)
 parser.add_argument('--mode', choices=['train', 'valid', 'test'], default='test')
 parser.add_argument("--meaningful_negation", type=bool, default=True)
-parser.add_argument("--negation_tolerance", type=int, default=2)
+parser.add_argument("--negation_tolerance", type=int, default=1)
 parser.add_argument("--ncpus", type=int, default=10)
 parser.add_argument("--skip_exist", type=bool, default=False)
-parser.add_argument("--sample_formula_scope", type=str, default='EFOX', choices=['real_EFO1', 'EFOX_minimal', 'EFOX'])
+parser.add_argument("--sample_formula_scope", type=str, default='EFOX', choices=['real_EFO1', 'EFOX_minimal', 'EFOX', 'EFO1ex'])
 parser.add_argument("--sample_formula_list", type=list, default=list(range(0, 1)))
-parser.add_argument("--start_index", type=int, default=0)
-parser.add_argument("--end_index", type=int, default=741)
+parser.add_argument("--start_index", type=int, default=67)
+parser.add_argument("--end_index", type=int, default=68)
 parser.add_argument("--max_ans", type=int, default=100)
-parser.add_argument("--store_each", type=int, default=5)
+parser.add_argument("--store_each", type=int, default=100)
 
 
 lstr_3c = '((((r1(s1,e1))&(r2(e1,f)))&(r3(s2,e2)))&(r4(e2,f)))&(r5(e1,e2))'
@@ -175,7 +175,10 @@ def sample_one_formula_query(given_lstr, part_kg: KnowledgeGraph, full_kg: Knowl
                         now_index, part_kg, None, False, epfo_constraint)
                 if full_answer - easy_answer and (max_ans is None or len(full_answer - easy_answer) <= use_max_ans):
                     if random.random() < double_checking:
-                        check_easy_ans = fof.deterministic_query(now_index, part_kg, 'solver')
+                        if part_kg is None:
+                            check_easy_ans = None
+                        else:
+                            check_easy_ans = fof.deterministic_query(now_index, part_kg, 'solver')
                         check_full_ans = fof.deterministic_query(now_index, full_kg, 'solver')
                     else:
                         check_easy_ans, check_full_ans = None, None
@@ -239,6 +242,8 @@ if __name__ == "__main__":
         formula_scope = pd.read_csv(osp.join('data', 'DNF_EFO2_23_4123166.csv'))
     elif args.sample_formula_scope == 'real_EFO1':
         formula_scope = index2newlstr
+    elif args.sample_formula_scope == 'EFO1ex':
+        formula_scope = pd.read_csv(osp.join('data', 'DNF_train_EFO1.csv'))
     else:
         raise NotImplementedError
     '''
@@ -279,6 +284,7 @@ if __name__ == "__main__":
             json.dump(now_data, f)
     '''
     all_data = {}
+    use_full_matrix = kg2matrix(eval(f'{args.mode}_kg'))
     for i, row in tqdm.tqdm(formula_scope.iterrows(), total=len(formula_scope)):
         if i > args.end_index or i < args.start_index:
             continue
@@ -315,19 +321,31 @@ if __name__ == "__main__":
         # now_data[lstr] = old_data[lstr]
         print(f'sampling query of {lstr}')
         if args.mode == 'train':
-            use_full_matrix = kg2matrix(train_kg)
-            all_query = sample_one_formula_query(lstr, None, train_kg, args.num_positive - useful_num, args.mode,
-                                                 args.meaningful_negation, args.double_check, args.negation_tolerance,
-                                                 use_full_matrix, args.ncpus, args.max_ans, all_qa_dict)
-
+            for j in range(0, args.num_positive - useful_num, args.store_each):
+                all_query, all_qa_dict = sample_one_formula_query(lstr, None, train_kg, args.store_each,
+                                                                  args.mode,
+                                                                  args.meaningful_negation, args.double_check,
+                                                                  args.negation_tolerance,
+                                                                  use_full_matrix, args.ncpus, args.max_ans,
+                                                                  all_qa_dict)
+                now_data[lstr].extend(all_query)
+                with open(output_file_name, 'wt') as f:
+                    json.dump(now_data, f)
+                print("now data length: ", len(now_data[lstr]))
         elif args.mode == 'valid':
-            use_full_matrix = kg2matrix(valid_kg)
-            all_query = sample_one_formula_query(lstr, train_kg, valid_kg, args.num_positive - useful_num, args.mode,
-                                                 args.meaningful_negation, args.double_check, args.negation_tolerance,
-                                                 use_full_matrix, args.ncpus, args.max_ans, all_qa_dict)
+            for j in range(0, args.num_positive - useful_num, args.store_each):
+                all_query, all_qa_dict = sample_one_formula_query(lstr, train_kg, valid_kg, args.store_each,
+                                                                  args.mode,
+                                                                  args.meaningful_negation, args.double_check,
+                                                                  args.negation_tolerance,
+                                                                  use_full_matrix, args.ncpus, args.max_ans,
+                                                                  all_qa_dict)
+                now_data[lstr].extend(all_query)
+                with open(output_file_name, 'wt') as f:
+                    json.dump(now_data, f)
+                print("now data length: ", len(now_data[lstr]))
 
         elif args.mode == 'test':
-            use_full_matrix = kg2matrix(test_kg)
             if '!' in lstr:
                 for j in range(0, args.num_negative - useful_num, args.store_each):
                     all_query, all_qa_dict = sample_one_formula_query(lstr, valid_kg, test_kg, args.store_each,

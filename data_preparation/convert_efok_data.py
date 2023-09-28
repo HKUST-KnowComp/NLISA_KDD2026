@@ -12,8 +12,8 @@ import numpy as np
 from train_lmpnn import newlstr2name
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--data_folder", type=str, default='data/NELL-EFO1')
-parser.add_argument("--output_folder", type=str, default='data/NELL-EFO1')
+parser.add_argument("--data_folder", type=str, default='data/FB15k-237-EFO1')
+parser.add_argument("--output_folder", type=str, default='data/FB15k-237-EFO1')
 
 formula_correspondence = {
     'r1(s1,f)': 'r1(s1,f1)',
@@ -27,8 +27,8 @@ formula_correspondence = {
     'r1(s1,f)&r2(s2,f)&r3(s3,f)': '(r1(s1,f1))&((r2(s2,f1))&(r3(s3,f1)))',
     '((r1(s1,e1))&(r2(s2,e1)))&(r3(e1,f))': '(r1(s1,e1))&((r2(s2,e1))&(r3(e1,f1)))',
     'r1(s1,e1)&r2(s2,e1)&r3(e1,f)': '(r1(s1,e1))&((r2(s2,e1))&(r3(e1,f1)))',
-    '((r1(s1,e1))&(r2(e1,f)))&(r3(s2,f))': '((r1(s1,e1))&(r2(e1,f1)))&(r3(s2,f1))',
-    'r1(s1,e1)&r2(e1,f)&r3(s2,f)': '((r1(s1,e1))&(r2(e1,f1)))&(r3(s2,f1))',
+    '((r1(s1,e1))&(r2(e1,f)))&(r3(s2,f))': '(r1(s1,e1))&((r2(e1,f1))&(r3(s2,f1)))',
+    'r1(s1,e1)&r2(e1,f)&r3(s2,f)': '(r1(s1,e1))&((r2(e1,f1))&(r3(s2,f1)))',
     '(r1(s1,f))&(!(r2(s2,f)))': '(r1(s1,f1))&(!(r2(s2,f1)))',
     'r1(s1,f)&!r2(s2,f)': '(r1(s1,f1))&(!(r2(s2,f1)))',
     '((r1(s1,f))&(r2(s2,f)))&(!(r3(s3,f)))': '((r1(s1,f1))&(r2(s2,f1)))&(!(r3(s3,f1)))',
@@ -83,7 +83,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     print(args)
     abstract_query_data = pd.read_csv("data/DNF_evaluate_EFO1.csv")
-    for mode in ['test']:
+    for mode in ['valid']:
         old_data_file = osp.join(args.data_folder, f'{mode}-qaa.json')
         new_data_file = osp.join(args.output_folder, f'{mode}_qaa.json')
         with open(old_data_file, 'rt') as f:

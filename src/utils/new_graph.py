@@ -267,8 +267,9 @@ def merge_EFOX_data(folder_path, all_formula_data_file):
 # output_dict = process_output_whole_folder('EFO-1_log/operator_MAML_LogicE/10_27', True, False)
 # process_output_whole_folder('EFO-1_log/original4compare', False, False)
 
-
-# process_output_whole_folder('EFO-1_log/original4compare', False, False)
+process_output_whole_folder('EFO-1_log/real_EFO1', ["step", "formula", "metric"], False, 'valid', {'metric': 'MRR'}, True, False)
+process_output_whole_folder('EFO-1_log/real_EFO1', ["step", "formula", "metric"], False, 'test', {'metric': 'MRR'}, True, False)
+process_output_whole_folder('EFO-1_log/test_EFO1', ["step", "formula", "metric"], False, 'test', {'metric': 'MRR'}, True, False)
 # output_dict = process_output_whole_folder('EFO-1_log/operator_MAML_LogicE/10_10', False, False)
 #
 # aggregate_test('EFO-1_log/test_urgent', 'LogicE_0001_eval_False_lr_0.004', True)
@@ -279,4 +280,4 @@ fb237_result = {
 }
 
 # process_output_whole_folder('results/sparse', ["step", "formula", "metric"], True, 'test', {'step': 0}, True, False)
-merge_EFOX_data('EFO-1_log/LogicE_FB15k-237_EFOX.yaml230531.15:26:35192a92af', 'data/DNF_EFO2_23_4123166.csv')
+# merge_EFOX_data('EFO-1_log/LogicE_FB15k-237_EFOX.yaml230531.15:26:35192a92af', 'data/DNF_EFO2_23_4123166.csv')

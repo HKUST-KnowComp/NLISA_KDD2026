@@ -8,15 +8,28 @@ from data_preparation.create_matrix import create_matrix_from_ckpt
 from src.structure.knowledge_graph import KnowledgeGraph
 from src.structure.knowledge_graph_index import KGIndex
 
-
 parser = argparse.ArgumentParser()
-parser.add_argument("--ckpt_path", type=str, default='cqd_models/FB15k-237.ckpt')
-parser.add_argument("--ckpt_type", type=str, default='cqd', choices=['cqd', 'kge'])
-parser.add_argument("--data_folder", type=str, default='data/FB15k-237-betae')
-parser.add_argument("--cuda", type=int, default=2)
-parser.add_argument("--split_num", type=int, default=6)
-parser.add_argument("--batch", type=int, default=1000)
-parser.add_argument("--output_folder", type=str, default='matrix/FB15k-237-Distmult')
+parser.add_argument("--ckpt_path", type=str,
+                    default='EFO-1_log/real_EFO1/FITF_NELL_EFO1.yaml230926.17:11:09d97349df/750.ckpt')
+parser.add_argument("--ckpt_type", type=str, default='FIT', choices=['cqd', 'kge', 'FIT'])
+parser.add_argument("--data_folder", type=str, default='data/NELL-EFO1')
+parser.add_argument("--cuda", type=int, default=1)
+parser.add_argument("--split_num", type=int, default=1)
+parser.add_argument("--batch", type=int, default=10)
+parser.add_argument("--output_folder", type=str, default='matrix/NELL')
+parser.add_argument("--start_rel", type=int, default=340)
+parser.add_argument("--end_rel", type=int, default=360)
+
+
+def compute_batch_score_transe(rel, h_emb, t_emb):
+    difference = rel + h_emb - t_emb
+    score = -(torch.linalg.norm(difference, dim=-1))
+    return score
+
+
+def compute_batch_score_distmult(rel, h_emb, t_emb):
+    score = torch.sum(rel * h_emb * t_emb, dim=-1)
+    return score
 
 
 def compute_batch_score_complex(rel, arg1, arg2, rank):
@@ -35,15 +48,39 @@ def compute_batch_score_complex(rel, arg1, arg2, rank):
     return res
 
 
-def compute_batch_score_transe(rel, h_emb, t_emb):
-    difference = rel + h_emb - t_emb
-    score = -(torch.linalg.norm(difference, dim=-1))
-    return score
-
-
-def compute_batch_score_distmult(rel, h_emb, t_emb):
-    score = torch.sum(rel * h_emb * t_emb, dim=-1)
-    return score
+def create_whole_matrix(rel_id, n_entity, device, ent_emb, rel_emb, observed_kg, threshold, epsilon):
+    batch_head = 10
+    rel_matrix = torch.zeros((n_entity, n_entity)).to(device)
+    head_total_batch = ceil(n_entity / batch_head)
+    batch_head_list = torch.chunk(torch.arange(n_entity).to(device), head_total_batch)
+    for head_batch_tensor in batch_head_list:
+        if head_batch_tensor.ndim == 1:
+            head_batch_tensor.unsqueeze_(-1)  # (batch_size, 1)
+        batch_head_emb = ent_emb[head_batch_tensor]
+        tail_emb = ent_emb.unsqueeze(0)
+        # batch_head_emb = batch_head_emb.unsqueeze(-2)
+        this_rel_emb = rel_emb[torch.tensor(rel_id, dtype=torch.int, device=device)] \
+            .unsqueeze(0).unsqueeze(0)
+        batch_score = compute_batch_score_complex(this_rel_emb, batch_head_emb, tail_emb, 1000)
+        batch_score = batch_score.squeeze(1)
+        batch_prob = torch.softmax(batch_score, dim=-1)
+        del tail_emb, batch_head_emb, this_rel_emb
+        for batch_index in range(batch_prob.shape[0]):
+            head_id = int(head_batch_tensor[batch_index].data)
+            observed_tail_set = observed_kg.hr2t[(head_id, rel_id)]
+            observed_t_num = len(observed_tail_set)
+            scaling = observed_t_num / torch.sum(
+                batch_prob[batch_index, list(observed_tail_set)]) if observed_t_num else 1
+            scaled_tail_prob = batch_prob[batch_index] * scaling
+            sparse_topk_batch_prob = torch.where(
+                scaled_tail_prob > threshold, scaled_tail_prob,
+                torch.zeros_like(scaled_tail_prob).to(device))
+            clamp_batch_prob = torch.clamp(sparse_topk_batch_prob, 0, 1 - epsilon)
+            clamp_batch_prob[list(observed_tail_set)] = 1
+            rel_matrix[head_id] = clamp_batch_prob
+        del batch_prob, batch_score
+    sparse_matrix = rel_matrix.to('cpu').to_sparse()
+    return sparse_matrix
 
 
 if __name__ == "__main__":
@@ -55,39 +92,28 @@ if __name__ == "__main__":
     train_kg = KnowledgeGraph.create(
         triple_files=osp.join(data_folder, 'train_kg.tsv'),
         kgindex=kgidx)
-    threshold, epsilon = 0.005, 0.001
+    threshold, epsilon = 0.0002, 0.001
 
     cqd_ckpt = torch.load(cqd_path)
     if args.ckpt_type == 'cqd':
         ent_emb = cqd_ckpt['embeddings.0.weight'].to(device)
         rel_emb = cqd_ckpt['embeddings.1.weight'].to(device)
+    elif args.ckpt_type == 'FIT':
+        ent_emb = cqd_ckpt['model_parameter']['kge_matrix.ent_emb.weight'].to(device)
+        rel_emb = cqd_ckpt['model_parameter']['kge_matrix.rel_emb.weight'].to(device)
     else:
         model_param = cqd_ckpt['model'][0]
         ent_emb = model_param['_entity_embedder.embeddings.weight']
         rel_emb = model_param['_relation_embedder.embeddings.weight']
     n_rel, n_ent = rel_emb.shape[0], ent_emb.shape[0]
     split_num = args.split_num
-    split_each_relation = int(n_rel / split_num)
     batch_head = args.batch
     head_total_batch = ceil(n_ent / batch_head)
-    for split in range(0, 3):
-        sparse_list = []
-        for relation_id in range(split_each_relation):
-            all_matrix = torch.zeros((1, n_ent, n_ent), requires_grad=False)
-            relation_total_id = relation_id + split * split_each_relation
-            print('r_id', relation_total_id)
-            for head_batch_id in range(head_total_batch):
-                starting_h_id = int(head_batch_id * batch_head)
-                batch_head_emb = ent_emb[starting_h_id: starting_h_id + batch_head, :]
-                batch_head_emb = batch_head_emb.unsqueeze(-2)
-                tail_emb = ent_emb.unsqueeze(0)
-                this_rel_emb = rel_emb[relation_total_id].unsqueeze(0).unsqueeze(0)
-                batch_score = compute_batch_score_distmult(this_rel_emb, batch_head_emb, tail_emb)
-                all_matrix[0, starting_h_id: starting_h_id + batch_head] = batch_score
-                del tail_emb, batch_score, batch_head_emb, this_rel_emb
-            sparse_one_list = create_matrix_from_ckpt(all_matrix, train_kg, relation_total_id, threshold,
-                                                      epsilon)
-            del all_matrix
-            sparse_list.extend(sparse_one_list)
-        torch.save(sparse_list, osp.join(args.output_folder, f'split_{split}_matrix_{threshold}_{epsilon}.ckpt'))
-        print(f"split{split} saved")
+    sparse_list = []
+    for relation_id in range(args.start_rel, args.end_rel):
+        sparse_matrix = create_whole_matrix(relation_id, n_ent, device, ent_emb, rel_emb, train_kg, threshold, epsilon)
+        sparse_list.append(sparse_matrix)
+        if relation_id % 10 == 0 or relation_id == args.end_rel - 1:
+            torch.save(sparse_list, osp.join(args.output_folder,
+                                             f'new_{args.start_rel}_{args.end_rel}_matrix_{threshold}_{epsilon}.ckpt'))
+        print(f"rel{relation_id} saved")
