@@ -1,4 +1,4 @@
-from .appfoq import (AppFOQEstimator)
+from .appfoq import (AppFOQEstimator, ExtendedAppFOQEstimator)
 from .estimator_box import BoxEstimator
 from .estimator_beta import BetaEstimator, BetaEstimator4V
 from .estimator_logic import LogicEstimator, order_bounds
@@ -6,6 +6,7 @@ from .estimator_newlook import NLKEstimator
 from .estimator_ConE import ConEstimator
 from .estimator_FuzzQE import FuzzQEstiamtor
 from .estimator_FIT import FITEstimator
+from .estimator_extended_ConE import exConEstimator
 from .foq_v2 import parse_formula, count_depth, count_entities
 
 

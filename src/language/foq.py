@@ -1080,6 +1080,10 @@ class DisjunctiveFormula:
             lstr = "|".join(f"({f.lstr})" for f in self.formula_list)
         return lstr
 
+    @property
+    def formula(self):
+        return self.lstr
+
 
 class EFO1Query:
     """
