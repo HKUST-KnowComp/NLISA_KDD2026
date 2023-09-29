@@ -105,8 +105,6 @@ class Kge_finetune(nn.Module):
         return sparse_matrix
 
 
-
-
 class FIT_finetune(nn.Module):
     """
     Fuzzy Inference with Neural Truth value, we finetune the KGE model to answer complex queries

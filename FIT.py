@@ -70,10 +70,11 @@ def construct_matrix_list(head_node, tail_node, sub_graph, neg_sub_graph, relati
     for r in t2h_negation:
         transit_matrix_list.append(1 - relation_matrix_list[r].transpose(-2, -1).to_dense())
     if conj_tnorm == 'product':
-        all_prob_matrix = transit_matrix_list[0]
-        for i in range(1, len(transit_matrix_list)):
+        all_prob_matrix = transit_matrix_list.pop(0)
+        for i in range(len(transit_matrix_list)):
             if all_prob_matrix.is_sparse and not transit_matrix_list[i].is_sparse:
-                all_prob_matrix = all_prob_matrix.to_dense().multiply(transit_matrix_list[i])
+                all_prob_matrix = all_prob_matrix.to_dense()
+                all_prob_matrix.mul_(transit_matrix_list[i])
             else:
                 all_prob_matrix = all_prob_matrix.multiply(transit_matrix_list[i])
     elif conj_tnorm == 'Godel':
@@ -86,7 +87,6 @@ def construct_matrix_list(head_node, tail_node, sub_graph, neg_sub_graph, relati
                 all_prob_matrix = torch.minimum(all_prob_matrix, transit_matrix_list[i])
     else:
         raise NotImplementedError
-
     if all_prob_matrix.is_sparse:  # n*n sparse matrix or dense matrix (when only one negation edges)
         return all_prob_matrix.to_dense()
     else:
@@ -109,6 +109,7 @@ def extend_ans(ans_node, sub_ans_node, sub_graph: KnowledgeGraph, neg_sub_graph:
         del all_prob_matrix
     elif exist_tnorm == 'product':
         prob_vec = 1 - torch.prod(1 - all_prob_matrix, dim=-2)
+        del all_prob_matrix
     else:
         raise NotImplementedError
     if conj_tnorm == 'product':
@@ -117,6 +118,7 @@ def extend_ans(ans_node, sub_ans_node, sub_graph: KnowledgeGraph, neg_sub_graph:
         prob_vec = torch.minimum(leaf_candidate, prob_vec)
     else:
         raise NotImplementedError
+    torch.cuda.empty_cache()
     return prob_vec
 
 
@@ -125,6 +127,7 @@ def existential_update(leaf_node, adjacency_node, sub_graph: KnowledgeGraph, neg
                        r_matrix_list, leaf_candidates, adj_candidates, conj_tnorm, exist_tnorm) -> dict:
     all_prob_matrix = construct_matrix_list(leaf_node, adjacency_node, sub_graph, neg_sub_graph, r_matrix_list,
                                             conj_tnorm)
+
     if conj_tnorm == 'product':
         all_prob_matrix.mul_(leaf_candidates.unsqueeze(-1))
         all_prob_matrix.mul_(adj_candidates.unsqueeze(-2))
@@ -137,6 +140,8 @@ def existential_update(leaf_node, adjacency_node, sub_graph: KnowledgeGraph, neg
         prob_vec = torch.amax(all_prob_matrix, dim=-2).squeeze()
     else:
         raise NotImplementedError
+    del all_prob_matrix
+    torch.cuda.empty_cache()
     return prob_vec
 
 
@@ -149,6 +154,7 @@ def cut_node_sub_problem(to_cut_node, adjacency_node_list, sub_graph: KnowledgeG
         adj_candidate_vec = existential_update(to_cut_node, adjacency_node, sub_graph, neg_sub_graph, r_matrix_list,
                                                new_candidate_set[to_cut_node], new_candidate_set[adjacency_node],
                                                conj_tnorm, exist_tnorm)
+        torch.cuda.empty_cache()
         new_candidate_set[adjacency_node] = adj_candidate_vec
     new_sub_graph, new_sub_neg_graph = kg_remove_node(sub_graph, to_cut_node), \
         kg_remove_node(neg_sub_graph, to_cut_node)

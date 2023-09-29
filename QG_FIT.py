@@ -22,7 +22,7 @@ from fol import BetaEstimator4V, BoxEstimator, LogicEstimator, NLKEstimator, Con
 from fol import order_bounds
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--config", type=str, default="config/test_EFO1/FITF_FB15k-237_EFO1.yaml")
+parser.add_argument("--config", type=str, default="config/test_EFO1/FITF_NELL_EFO1.yaml")
 
 
 path_formula_list = ['r1(s1,f1)', '(r1(s1,e1))&(r2(e1,f1))', '(r1(s1,e1))&((r2(e1,e2))&(r3(e2,f1)))']

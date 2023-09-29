@@ -33,7 +33,7 @@ train:
 evaluate:  # only used when valid/test in action
   batch_size: 1
   print: true
-  formula_id_file: data/DNF_evaluate_EFO1_9.csv
+  formula_id_file: data/DNF_evaluate_EFO1_16.csv
 estimator:
   embedding: FITF # one of [Transe, box, beta, dm]
   beta:
