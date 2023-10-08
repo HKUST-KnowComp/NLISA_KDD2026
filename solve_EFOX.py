@@ -7,7 +7,7 @@ import torch
 import tqdm
 import pandas as pd
 
-from FIT import extend_ans, existential_update, solve_EFO1_new
+from Symbloic_FIT import extend_ans, existential_update, solve_EFO1_new
 from src.utils.data import QueryAnsweringSeqDataLoader_v2
 from src.utils.class_util import Writer
 from src.structure.knowledge_graph import KnowledgeGraph, kg_remove_node

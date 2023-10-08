@@ -10,7 +10,7 @@ from src.structure.knowledge_graph_index import KGIndex
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--ckpt_path", type=str,
-                    default='EFO-1_log/real_EFO1/FITF_NELL_EFO1.yaml230926.17:11:09d97349df/750.ckpt')
+                    default='EFO-1_log/real_EFO1/FIT_NELL_EFO1.yaml230926.17:11:09d97349df/750.ckpt')
 parser.add_argument("--ckpt_type", type=str, default='FIT', choices=['cqd', 'kge', 'FIT'])
 parser.add_argument("--data_folder", type=str, default='data/NELL-EFO1')
 parser.add_argument("--cuda", type=int, default=1)

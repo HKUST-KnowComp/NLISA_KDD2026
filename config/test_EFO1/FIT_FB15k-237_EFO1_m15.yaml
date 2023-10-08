@@ -1,14 +1,14 @@
 action: ['test']  # one of [train, train+valid, train+test, valid, test]
 seed: 0
-cuda: 1
+cuda: 4
 data:
-  data_folder: data/NELL-EFO1
+  data_folder: data/FB15k-237-EFO1
   cpu: 10
   data_prefix: real_EFO1
 load:
   load_model: True
-  checkpoint_path: EFO-1_log/real_EFO1/FITF_NELL_EFO1.yaml230926.17:11:09d97349df
-  step: 750
+  checkpoint_path: EFO-1_log/real_EFO1/FIT_FB15k-237_EFO1.yaml230926.18:40:58c8d76a50
+  step: 5000
 output:
   output_path: null
   prefix: EFO-1_log
@@ -18,11 +18,11 @@ train:
   formula_split: all
   train_method: 'original'     # one of [MetaLearning, original]
   negative_sample_size: 128  # for each positive sample
-  batch_size: 64
+  batch_size: 256
   learning_rate: 0.0001
-  steps: 751
+  steps: 5001
   log_every_steps: 100
-  warm_up_steps: 375
+  warm_up_steps: 2500
   evaluate_every_steps: 200
   save_every_steps: 200
   formula_id_file: 'data/FIT_finetune1p3in.csv'
@@ -31,11 +31,11 @@ train:
   use_distance: False   #  one of [False, root, leaf]
   loss_function: BCE
 evaluate:  # only used when valid/test in action
-  batch_size: 1
+  batch_size: 250
   print: true
-  formula_id_file: data/DNF_evaluate_EFO1_19.csv
+  formula_id_file: data/DNF_evaluate_c.csv
 estimator:
-  embedding: FITF # one of [Transe, box, beta, dm]
+  embedding: FIT # one of [Transe, box, beta, dm]
   beta:
     entity_dim: 400
     relation_dim: 400
@@ -73,16 +73,31 @@ estimator:
     relation_dim: 400
     center_reg: 0.2
     x_reg: 0.2 # \lambda in the paper
-  FITF:
-    kge_path: pretrain/cqd/NELL.pt
-    matrix_path: sparse/NELL/1p3in.ckpt
+  FINT:
+    kge_path: pretrain/cqd/FB15k-237.pt
     kge: complex
-    head_batch: 5
-    threshold: 0.0002
+    head_batch: 100
+    topk: False
+    hidden_dim: 1000
+    num_layers: 2
+    threshold: 0.005
     epsilon: 0.001
     e_norm: Godel
     c_norm: product
     max_enumeration: 10
+    sparse: False
+    score_include: False
+    label_smooth: 0.0001
+  FIT:
+    kge_path: pretrain/cqd/FB15k-237.pt
+    matrix_path: sparse/FB15k-237/finetune_1p3in.ckpt
+    kge: complex
+    head_batch: 100
+    threshold: 0.005
+    epsilon: 0.001
+    e_norm: Godel
+    c_norm: product
+    max_enumeration: 20
     sparse: False
     freeze_ent: True
 

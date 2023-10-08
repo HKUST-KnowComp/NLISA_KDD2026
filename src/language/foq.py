@@ -53,7 +53,7 @@ from src.structure.neural_binary_predicate import NeuralBinaryPredicate
 from src.structure.knowledge_graph import KnowledgeGraph, csp_efo1, ground_variable, kg2matrix, \
     labeling_triples, label_triples_with_assign, ground_predicate, csp_efox, candidate_set_to_ans
 from src.structure.knowledge_graph_index import KGIndex
-from FIT import solve_EFO1, solve_conjunctive
+from Symbloic_FIT import solve_EFO1, solve_conjunctive
 
 
 # from src.utils.data import RaggexxdBatch

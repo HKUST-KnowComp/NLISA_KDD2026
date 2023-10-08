@@ -7,7 +7,7 @@ data:
   data_prefix: real_EFO1
 load:
   load_model: True
-  checkpoint_path: EFO-1_log/real_EFO1/FITF_FB15k-237_EFO1.yaml230926.18:40:58c8d76a50
+  checkpoint_path: EFO-1_log/real_EFO1/FIT_FB15k-237_EFO1.yaml230926.18:40:58c8d76a50
   step: 5000
 output:
   output_path: null
@@ -33,9 +33,9 @@ train:
 evaluate:  # only used when valid/test in action
   batch_size: 250
   print: true
-  formula_id_file: data/DNF_evaluate_EFO1.csv
+  formula_id_file: data/DNF_evaluate_c.csv
 estimator:
-  embedding: FITF # one of [Transe, box, beta, dm]
+  embedding: FIT # one of [Transe, box, beta, dm]
   beta:
     entity_dim: 400
     relation_dim: 400
@@ -88,16 +88,16 @@ estimator:
     sparse: False
     score_include: False
     label_smooth: 0.0001
-  FITF:
+  FIT:
     kge_path: pretrain/cqd/FB15k-237.pt
-    matrix_path: sparse/FB15k-237/finetune_1p3in_thres02.ckpt
+    matrix_path: sparse/FB15k-237/finetune_1p3in.ckpt
     kge: complex
     head_batch: 100
-    threshold: 0.002
+    threshold: 0.005
     epsilon: 0.001
     e_norm: Godel
     c_norm: product
-    max_enumeration: 10
+    max_enumeration: 5
     sparse: False
     freeze_ent: True
 

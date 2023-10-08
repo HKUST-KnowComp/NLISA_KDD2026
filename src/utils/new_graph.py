@@ -266,10 +266,10 @@ def merge_EFOX_data(folder_path, all_formula_data_file):
 
 # output_dict = process_output_whole_folder('EFO-1_log/operator_MAML_LogicE/10_27', True, False)
 # process_output_whole_folder('EFO-1_log/original4compare', False, False)
-file_list = os.listdir('EFO-1_log/test_EFO1/FITF_NELL_aggregate')
+file_list = os.listdir('EFO-1_log/test_EFO1/FIT_NELL_aggregate')
 pickle_list = [file_name for file_name in file_list if file_name.endswith('pickle')]
 for pickle_file in pickle_list:
-    with open(os.path.join('EFO-1_log/test_EFO1/FITF_NELL_aggregate', pickle_file), 'rb') as f:
+    with open(os.path.join('EFO-1_log/test_EFO1/FIT_NELL_aggregate', pickle_file), 'rb') as f:
         single_log = pickle.load(f)
         formula = list(single_log.keys())[0]
         MRR = single_log[formula]['MRR'] / single_log[formula]['num_queries'] * 100

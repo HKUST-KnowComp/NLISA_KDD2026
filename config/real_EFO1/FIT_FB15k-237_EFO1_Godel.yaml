@@ -1,14 +1,14 @@
-action: ['test']  # one of [train, train+valid, train+test, valid, test]
+action: ['train', 'valid', 'test']  # one of [train, train+valid, train+test, valid, test]
 seed: 0
-cuda: 3
+cuda: 2
 data:
   data_folder: data/FB15k-237-EFO1
   cpu: 10
   data_prefix: real_EFO1
 load:
-  load_model: True
-  checkpoint_path: EFO-1_log/real_EFO1/FITF_FB15k-237_EFO1.yaml230926.18:40:58c8d76a50
-  step: 5000
+  load_model: False
+  checkpoint_path: None
+  step: 0
 output:
   output_path: null
   prefix: EFO-1_log
@@ -18,13 +18,13 @@ train:
   formula_split: all
   train_method: 'original'     # one of [MetaLearning, original]
   negative_sample_size: 128  # for each positive sample
-  batch_size: 256
+  batch_size: 64
   learning_rate: 0.0001
-  steps: 5001
+  steps: 5000
   log_every_steps: 100
   warm_up_steps: 2500
-  evaluate_every_steps: 200
-  save_every_steps: 200
+  evaluate_every_steps: 250
+  save_every_steps: 250
   formula_id_file: 'data/FIT_finetune1p3in.csv'
   use_freeze: False
   freeze_formula_file: 'data/FB15k-237-betae/freeze_formulas_dumps.csv'
@@ -33,9 +33,9 @@ train:
 evaluate:  # only used when valid/test in action
   batch_size: 250
   print: true
-  formula_id_file: data/DNF_evaluate_c.csv
+  formula_id_file: data/FIT_quick_evaluate.csv
 estimator:
-  embedding: FITF # one of [Transe, box, beta, dm]
+  embedding: FIT # one of [Transe, box, beta, dm]
   beta:
     entity_dim: 400
     relation_dim: 400
@@ -88,16 +88,21 @@ estimator:
     sparse: False
     score_include: False
     label_smooth: 0.0001
-  FITF:
+  FIT:
     kge_path: pretrain/cqd/FB15k-237.pt
-    matrix_path: sparse/FB15k-237/finetune_1p3in.ckpt
+    matrix_path: null
     kge: complex
-    head_batch: 100
+    head_batch: 1
+    topk: False
+    hidden_dim: 1000
+    num_layers: 2
     threshold: 0.005
     epsilon: 0.001
     e_norm: Godel
-    c_norm: product
-    max_enumeration: 5
+    c_norm: Godel
+    max_enumeration: 10
     sparse: False
+    score_include: False
+    label_smooth: 0.0001
     freeze_ent: True
 

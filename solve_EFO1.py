@@ -5,7 +5,7 @@ from collections import defaultdict
 import torch
 import tqdm
 
-from FIT import solve_EFO1
+from Symbloic_FIT import solve_EFO1
 from src.utils.data import QueryAnsweringSeqDataLoader_v2
 from src.utils.class_util import Writer
 

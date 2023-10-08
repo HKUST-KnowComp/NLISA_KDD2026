@@ -7,7 +7,7 @@ from torch import nn
 
 from src.structure.knowledge_graph import KnowledgeGraph, kg_remove_node
 from src.structure.knowledge_graph_index import KGIndex
-from FIT import find_leaf_node, find_enumerate_node, solve_EFO1_new
+from Symbloic_FIT import find_leaf_node, find_enumerate_node, solve_EFO1_new
 from data_preparation.compute_score import compute_batch_score_complex
 
 
@@ -109,7 +109,7 @@ class FIT_finetune(nn.Module):
     """
     Fuzzy Inference with Neural Truth value, we finetune the KGE model to answer complex queries
     """
-    name = "FITF"
+    name = "FIT"
 
     def __init__(self, n_entity, n_relation, freeze_ent, negative_sample_size, train_kg: KnowledgeGraph, kge_path: str,
                  kge: str, matrix_path: str,

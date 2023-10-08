@@ -11,7 +11,7 @@ import pandas as pd
 import numpy as np
 import torch.nn.functional as F
 
-from FIT import solve_EFO1
+from Symbloic_FIT import solve_EFO1
 from Neural_FIT import FINT_solver
 from src.utils.data import QueryAnsweringSeqDataLoader_v2, QueryAnsweringMixDataLoader
 from src.utils.class_util import Writer
@@ -22,7 +22,7 @@ from fol import BetaEstimator4V, BoxEstimator, LogicEstimator, NLKEstimator, Con
 from fol import order_bounds
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--config", type=str, default="config/real_EFO1/FINT_FB15k-237_EFO1.yaml")
+parser.add_argument("--config", type=str, default="config/real_EFO1/FIT_FB15k-237_EFO1.yaml")
 
 
 path_formula_list = ['r1(s1,f1)', '(r1(s1,e1))&(r2(e1,f1))', '(r1(s1,e1))&((r2(e1,e2))&(r3(e2,f1)))']

@@ -11,7 +11,7 @@ import pandas as pd
 import numpy as np
 import torch.nn.functional as F
 
-from FIT import solve_EFO1
+from Symbloic_FIT import solve_EFO1
 from src.utils.data import QueryAnsweringSeqDataLoader_v2, QueryAnsweringMixDataLoader
 from src.utils.class_util import Writer
 from src.structure.geometric_graph import QueryGraph

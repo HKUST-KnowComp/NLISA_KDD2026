@@ -11,7 +11,7 @@ import pandas as pd
 import numpy as np
 import torch.nn.functional as F
 
-from FIT import solve_EFO1
+from Symbloic_FIT import solve_EFO1
 from Neural_FIT import FIT_finetune
 from src.utils.data import QueryAnsweringSeqDataLoader_v2, QueryAnsweringMixDataLoader
 from src.utils.class_util import Writer
@@ -22,7 +22,7 @@ from fol import BetaEstimator4V, BoxEstimator, LogicEstimator, NLKEstimator, Con
 from fol import order_bounds
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--config", type=str, default="config/test_EFO1/FITF_NELL_EFO1.yaml")
+parser.add_argument("--config", type=str, default="config/test_EFO1/FIT_NELL_EFO1.yaml")
 
 
 path_formula_list = ['r1(s1,f1)', '(r1(s1,e1))&(r2(e1,f1))', '(r1(s1,e1))&((r2(e1,e2))&(r3(e2,f1)))']
@@ -83,7 +83,7 @@ def train_step(model, opt, data_loader: QueryAnsweringMixDataLoader, loss_functi
     query_data = data_loader.get_single_fof_list()
     emb_list, answer_list = [], []
     for formula in query_data:
-        if model.name != 'FITF':
+        if model.name != 'FIT':
             QG_instance = QueryGraph(query_data[formula].formula_list[0], device)
             QG_embedding_batch = QG_instance.get_whole_graph_embedding(model=model)
             emb_list.append(QG_embedding_batch[0])
@@ -216,7 +216,7 @@ def eval_step(data_path, model, configure, device, step, writer=None):
         t = tqdm.tqdm(enumerate(fof_list), total=len(fof_list))
         all_two_log, all_one_log, all_no_log = defaultdict(float), defaultdict(float), defaultdict(float)
         for ifof, fof in t:
-            if model.name != 'FITF':
+            if model.name != 'FIT':
                 QG_instance = QueryGraph(fof.formula_list[0], device)
                 QG_embedding_list = QG_instance.get_whole_graph_embedding(model=model)
             else:
@@ -392,7 +392,7 @@ if __name__ == "__main__":
         model = exConEstimator(**model_params)
     elif model_name == 'FuzzQE':
         model = FuzzQEstiamtor(**model_params)
-    elif model_name == 'FITF':
+    elif model_name == 'FIT':
         model_params['train_kg'] = train_kg
         model = FIT_finetune(**model_params)
     else:
@@ -506,7 +506,7 @@ if __name__ == "__main__":
                             filter(lambda p: p.requires_grad, model.parameters()), lr=lr)
                         train_config['warm_up_steps'] *= 1.5
                     # logging
-                if model_name == 'FITF':
+                if model_name == 'FIT':
                     _log = train_step(model, opt, train_primary_tm, loss_function)
                     if train_other_tm:
                         _log_other = train_step(model, opt, train_other_tm, loss_function)
@@ -552,7 +552,7 @@ if __name__ == "__main__":
                         all_metrics[formula] = two_mar_log
                     writer.save_pickle(all_metrics, f"all_logging_valid_{step}.pickle")
                 if 'test' in configure['action']:
-                    if model_name == 'FITF' and 'train' not in configure['action']:
+                    if model_name == 'FIT' and 'train' not in configure['action']:
                         model.construct_all_matrices()
                     all_metrics = defaultdict(dict)
                     for i, row in tqdm.tqdm(all_formula_data.iterrows(), total=len(all_formula_data)):
