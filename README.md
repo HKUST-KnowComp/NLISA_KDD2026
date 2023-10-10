@@ -25,17 +25,19 @@ data/FB15k-237-EFO1
 ```
 We note that there is only one file for training but multiple files for testing. 
 
-Moreover, two csv file containing the formulas used in training and testing should be directly put into the `data` folder:
+Moreover, the four csv files containing the formulas used in training and testing should be directly put into the `data` folder:
 ```
 data/FIT_finetune1p3in.csv
   - DNF_evaluate_EFO1.csv
+  - FIT_quick_evaluate.csv
+  - DNF_evaluate_c.csv
 ```
 
 The data of formula type0000-type0013 are inherited from the original BetaE dataset and converted 
 to the format that can be used in our experiment, type0014-type0023 are the ten new formulas sampled by ourself.
 
 
-### 1.2 Training and Matrix Creation
+### 1.2 Finetuning the neurla link preictor
 
 To train the model, first download checkpoint of pretrained neural link predictor 'pretrain_cqd.zip' from [here](https://drive.google.com/drive/folders/17bPr6_ESqh5D0LgWNgpE4mY8gpg2iC5o?usp=sharing).
 
@@ -56,7 +58,7 @@ python QG_FIT.py --config config/real_EFO1/FIT_FB15k-237_EFO1.yaml
 
 ## 2. Reproduce the result of the paper.
 
-### 2.1 Training and Evaluation
+### 2.1 Evaluation
 
 When comes to the evaluation, you need to use the fine-tuned neural link predictor get in the first step, 
 or you can download the fine-tuned model 'pretrain_FIT.zip' from [here](https://drive.google.com/drive/folders/17bPr6_ESqh5D0LgWNgpE4mY8gpg2iC5o?usp=sharing).
