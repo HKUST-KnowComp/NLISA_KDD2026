@@ -7,7 +7,7 @@ data:
   data_prefix: real_EFO1
 load:
   load_model: True
-  checkpoint_path: EFO-1_log/real_EFO1/FIT_FB15k_EFO1
+  checkpoint_path: pretrain/FIT/FB15k
   step: 500
 output:
   output_path: null

@@ -7,7 +7,7 @@ data:
   data_prefix: real_EFO1
 load:
   load_model: True
-  checkpoint_path: EFO-1_log/real_EFO1/FIT_FB15k-237_EFO1_Godel.yaml230927.10:36:007b7d34ed
+  checkpoint_path: pretrain/FIT/FB15k-237_Godel
   step: 5000
 output:
   output_path: null
