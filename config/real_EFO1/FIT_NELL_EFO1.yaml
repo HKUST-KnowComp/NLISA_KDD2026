@@ -74,16 +74,11 @@ estimator:
     matrix_path: null
     kge: complex
     head_batch: 1
-    topk: False
-    hidden_dim: 1000
-    num_layers: 2
     threshold: 0.0002
     epsilon: 0.001
     e_norm: Godel
     c_norm: product
     max_enumeration: 10
     sparse: False
-    score_include: False
-    label_smooth: 0.0001
     freeze_ent: True
 
