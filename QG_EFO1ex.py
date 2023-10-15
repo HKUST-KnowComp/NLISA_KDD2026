@@ -12,7 +12,6 @@ import numpy as np
 import torch.nn.functional as F
 
 from Symbloic_FIT import solve_EFO1
-from Neural_FIT import FINT_solver
 from src.utils.data import QueryAnsweringSeqDataLoader_v2, QueryAnsweringMixDataLoader
 from src.utils.class_util import Writer
 from src.structure.geometric_graph import QueryGraph
@@ -22,7 +21,7 @@ from fol import BetaEstimator4V, BoxEstimator, LogicEstimator, NLKEstimator, Con
 from fol import order_bounds
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--config", type=str, default="config/real_EFO1/FIT_FB15k-237_EFO1.yaml")
+parser.add_argument("--config", type=str, default="config/extended_tree/ConE_FB15k-237_EFO1ex.yaml")
 
 
 path_formula_list = ['r1(s1,f1)', '(r1(s1,e1))&(r2(e1,f1))', '(r1(s1,e1))&((r2(e1,e2))&(r3(e2,f1)))']
@@ -214,14 +213,17 @@ def eval_step(data_path, model, configure, device, step, writer=None):
         two_mar_log, mar_log, no_mar_logs = \
             eval_batch_query(model, QG_embedding_list, fof.easy_answer_list, fof.hard_answer_list)
         for metric in two_mar_log:
-            all_two_log[fof.formula][metric] += two_mar_log[metric]
+            all_two_log[metric] += two_mar_log[metric]
         for metric in mar_log:
             all_one_log[metric] += mar_log[metric]
         for metric in no_mar_logs.keys():
             all_no_log[metric] += no_mar_logs[metric]
-    all_metrics[formula] = {formula: [all_two_log, all_one_log, all_no_log]}
-    writer.save_pickle({formula: [all_two_log, all_one_log, all_no_log]},
-                       f"all_logging_test_{step}_{formula_id}.pickle")
+    for metric in all_two_log:
+        if metric != 'num_queries':
+            all_two_log[metric] /= all_two_log['num_queries']
+    all_metrics[formula] = all_two_log
+    writer.save_pickle({formula: all_two_log}, f"all_logging_test_{step}_{formula_id}.pickle")
+    return all_two_log
 
 
 def log_add_metric(add_log, mrr, h1, h3, h10, mul_mrr, h1_1, h3_3, h10_10):
@@ -379,9 +381,6 @@ if __name__ == "__main__":
         model = exConEstimator(**model_params)
     elif model_name == 'FuzzQE':
         model = FuzzQEstiamtor(**model_params)
-    elif model_name == 'FINT':
-        model_params['train_kg'] = train_kg
-        model = FINT_solver(**model_params)
     else:
         assert False, 'Not valid model name!'
     model.to(device)
@@ -407,14 +406,14 @@ if __name__ == "__main__":
         train_data_file = osp.join(data_folder, 'train_qaa.json')
         train_formula_file = pd.read_csv(train_config['formula_id_file'])
         train_formulas = train_formula_file['formula'].tolist()
-        train_all_tm = QueryAnsweringMixDataLoader(
-            osp.join(data_folder, 'train_qaa.json'),
-            target_lstr=train_formulas,
-            batch_size=train_config['batch_size'],
-            shuffle=False,
-            num_workers=configure['data']['cpu'])
+        # train_all_tm = QueryAnsweringMixDataLoader(
+        #     osp.join(data_folder, 'train_qaa.json'),
+        #     target_lstr=train_formulas,
+        #     batch_size=train_config['batch_size'],
+        #     shuffle=False,
+        #     num_workers=configure['data']['cpu'])
         train_path_formula_list, train_other_formula_list = [], []
-        for formula in train_all_tm.lstr_iterator:
+        for formula in train_formulas:
             if formula in path_formula_list:
                 train_path_formula_list.append(formula)
             else:
@@ -493,64 +492,20 @@ if __name__ == "__main__":
                         if not osp.exists(data_path):
                             print(f'Warnings,{data_path} not exists!')
                             continue
-                        test_dataloader = QueryAnsweringSeqDataLoader_v2(
-                            data_path,
-                            target_lstr=None,
-                            batch_size=configure['evaluate']['batch_size'],
-                            shuffle=False,
-                            num_workers=0)
-                        fof_list = test_dataloader.get_fof_list_no_shuffle()
-                        t = tqdm.tqdm(enumerate(fof_list), total=len(fof_list))
-                        all_two_log = defaultdict(float)
-                        for ifof, fof in t:
-                            QG_instance = QueryGraph(fof.formula_list[0], device)
-                            QG_embedding_list = QG_instance.get_whole_graph_embedding(model=model)
-                            two_mar_log, mar_log, no_mar_logs = \
-                                eval_batch_query(model, QG_embedding_list, fof.easy_answer_list, fof.hard_answer_list)
-                            for metric in two_mar_log:
-                                all_two_log[metric] += two_mar_log[metric]
-                        for metric in all_two_log:
-                            if metric != 'num_queries':
-                                all_two_log[metric] /= all_two_log['num_queries']
-                        all_metrics[formula] = {formula: all_two_log}
-                        writer.save_pickle({formula: all_two_log},
-                                           f"all_logging_valid_{step}_{formula_id}.pickle")
-
+                        formula_log = eval_step(data_path, model, configure, device, step, writer)
+                        all_metrics[formula] = formula_log
+                        writer.save_pickle(all_metrics, f"all_logging_valid_{step}_{formula_id}.pickle")
                 if 'test' in configure['action']:
-
                     all_metrics = defaultdict(dict)
                     for i, row in tqdm.tqdm(all_formula_data.iterrows(), total=len(all_formula_data)):
                         formula_id = row['formula_id']
                         formula = row['formula']
                         data_path = osp.join(configure['data']['data_folder'], f'test_{formula_id}_{prefix}_qaa.json')
-
                         if not osp.exists(data_path):
                             print(f'Warnings,{data_path} not exists!')
                             continue
-                        eval_step(data_path, model, configure, device, step, writer)
-                        test_dataloader = QueryAnsweringSeqDataLoader_v2(
-                            data_path,
-                            target_lstr=None,
-                            batch_size=configure['evaluate']['batch_size'],
-                            shuffle=False,
-                            num_workers=0)
-                        fof_list = test_dataloader.get_fof_list_no_shuffle()
-                        t = tqdm.tqdm(enumerate(fof_list), total=len(fof_list))
-                        all_two_log = defaultdict(float)
-                        for ifof, fof in t:
-                            QG_instance = QueryGraph(fof.formula_list[0], device)
-                            QG_embedding_list = QG_instance.get_whole_graph_embedding(model=model)
-                            two_mar_log, mar_log, no_mar_logs = \
-                                eval_batch_query(model, QG_embedding_list, fof.easy_answer_list, fof.hard_answer_list)
-                            for metric in two_mar_log:
-                                all_two_log[metric] += two_mar_log[metric]
-                        for metric in all_two_log:
-                            if metric != 'num_queries':
-                                all_two_log[metric] /= all_two_log['num_queries']
-                        # print(all_two_log)
-                        all_metrics[formula] = all_two_log
-                        writer.save_pickle({formula: all_two_log},
-                                           f"all_logging_test_{step}_{formula_id}.pickle")
+                        formula_log = eval_step(data_path, model, configure, device, step, writer)
+                        all_metrics[formula] = formula_log
                     writer.save_pickle(all_metrics, f"all_logging_test_{step}.pickle")
             if step % train_config['save_every_steps'] == 0 or step == train_config['steps']:
                 writer.save_model(model, opt, step, train_config['warm_up_steps'], lr)
