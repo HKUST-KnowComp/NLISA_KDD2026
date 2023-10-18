@@ -499,7 +499,7 @@ class ConjunctiveFormula:
         labeled_sub_graph_edge, _, _ = labeling_triples(sub_graph_edge)
         connected_kg = KnowledgeGraph(labeled_connected_triples, sub_kg_index)
         sub_kg = KnowledgeGraph(labeled_sub_graph_edge, sub_kg_index)
-        connect_kg_matrix = kg2matrix(connected_kg)
+        connect_kg_matrix = kg2matrix(connected_kg, use_connected_part=True)
         if original_kg_matrix is None:
             original_kg_matrix = kg2matrix(data_kg)
         node_be_anchor = [True if 's' in index2node[index] else False for index in index2node]
@@ -583,7 +583,7 @@ class ConjunctiveFormula:
                             guess_predicate = random.sample(data_kg.node2or[to_delete_head].keys(), 1)[0]
                             guess_tail = random.sample(data_kg.hr2t[(to_delete_head, guess_predicate)], 1)[0]
                         else:
-                            guess_tail = random.randint(0, data_kg.num_entities - 1)
+                            guess_tail = random.sample(data_kg.node2ir.keys(), 1)[0]
                             guess_predicate = random.sample(data_kg.node2ir[guess_tail].keys(), 1)[0]
                         if len(head_candidate - data_kg.tr2h[(guess_tail, guess_predicate)]) > 0:
                             grounded_dict[now_tail] = guess_tail
@@ -592,7 +592,7 @@ class ConjunctiveFormula:
                             node2index[now_tail] = len(node2index)
                             break
                     else:
-                        guess_tail = random.randint(0, data_kg.num_entities - 1)
+                        guess_tail = random.sample(data_kg.node2ir.keys(), 1)[0]
                         guess_predicate = random.sample(data_kg.node2ir[guess_tail].keys(), 1)[0]
                         grounded_dict[now_tail] = guess_tail
                         grounded_dict[now_predicate] = guess_predicate
@@ -605,7 +605,7 @@ class ConjunctiveFormula:
                             guess_predicate = random.sample(data_kg.node2ir[to_delete_tail].keys(), 1)[0]
                             guess_head = random.sample(data_kg.tr2h[(to_delete_tail, guess_predicate)], 1)[0]
                         else:
-                            guess_head = random.randint(0, data_kg.num_entities - 1)
+                            guess_head = random.sample(data_kg.node2or.keys(), 1)[0]
                             guess_predicate = random.sample(data_kg.node2or[guess_head].keys(), 1)[0]
                         if len(tail_candidate - data_kg.hr2t[(guess_head, guess_predicate)]) > 0:
                             grounded_dict[now_head] = guess_head
@@ -614,7 +614,7 @@ class ConjunctiveFormula:
                             node2index[now_tail] = len(node2index)
                             break
                     else:
-                        guess_head = random.randint(0, data_kg.num_entities - 1)
+                        guess_head = random.sample(data_kg.node2or.keys(), 1)[0]
                         guess_predicate = random.sample(data_kg.node2or[guess_head].keys(), 1)[0]
                         grounded_dict[now_head] = guess_head
                         grounded_dict[now_predicate] = guess_predicate

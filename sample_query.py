@@ -33,10 +33,10 @@ query_2i = 'r1(s1,f)&r2(s2,f)'
 parser = argparse.ArgumentParser()
 #parser.add_argument("--output_name", type=str, default='new-qaa')
 parser.add_argument("--double_check", type=float, default=-0.01)
-parser.add_argument("--output_folder", type=str, default='data/FB15k-237-EFOX-filtered')
-parser.add_argument("--data_folder", type=str, default='data/FB15k-237-EFOX-filtered')
-parser.add_argument("--num_positive", type=int, default=20000)
-parser.add_argument("--num_negative", type=int, default=5000)
+parser.add_argument("--output_folder", type=str, default='data/FB15k-237-EFOX-inductive-raw')
+parser.add_argument("--data_folder", type=str, default='data/FB15k-237-EFOX-inductive-raw')
+parser.add_argument("--num_positive", type=int, default=400)
+parser.add_argument("--num_negative", type=int, default=100)
 parser.add_argument('--mode', choices=['train', 'valid', 'test'], default='test')
 parser.add_argument("--meaningful_negation", type=bool, default=True)
 parser.add_argument("--negation_tolerance", type=int, default=1)
@@ -44,10 +44,11 @@ parser.add_argument("--ncpus", type=int, default=10)
 parser.add_argument("--skip_exist", type=bool, default=False)
 parser.add_argument("--sample_formula_scope", type=str, default='EFOX', choices=['real_EFO1', 'EFOX_minimal', 'EFOX', 'EFO1ex'])
 parser.add_argument("--sample_formula_list", type=list, default=list(range(0, 1)))
-parser.add_argument("--start_index", type=int, default=67)
-parser.add_argument("--end_index", type=int, default=68)
+parser.add_argument("--start_index", type=int, default=0)
+parser.add_argument("--end_index", type=int, default=10)
 parser.add_argument("--max_ans", type=int, default=100)
 parser.add_argument("--store_each", type=int, default=100)
+parser.add_argument("--inductive", type=bool, default=True)
 
 
 lstr_3c = '((((r1(s1,e1))&(r2(e1,f)))&(r3(s2,e2)))&(r4(e2,f)))&(r5(e1,e2))'
@@ -222,15 +223,32 @@ if __name__ == "__main__":
     args = parser.parse_args()
     print(args)
     kgidx = KGIndex.load(osp.join(args.data_folder, 'kgindex.json'))
-    train_kg = KnowledgeGraph.create(
-        triple_files=osp.join(args.data_folder, 'train_kg.tsv'),
-        kgindex=kgidx)
-    valid_kg = KnowledgeGraph.create(
-        triple_files=osp.join(args.data_folder, 'valid_kg.tsv'),
-        kgindex=kgidx)
-    test_kg = KnowledgeGraph.create(
-        triple_files=osp.join(args.data_folder, 'test_kg.tsv'),
-        kgindex=kgidx)
+    if args.inductive:
+        train_kg = KnowledgeGraph.create(
+            triple_files=osp.join(args.data_folder, 'train_kg.tsv'),
+            kgindex=kgidx)
+        valid_inf_kg = KnowledgeGraph.create(
+            triple_files=osp.join(args.data_folder, 'valid_inf_kg.tsv'),
+            kgindex=kgidx)
+        valid_kg = KnowledgeGraph.create(
+            triple_files=osp.join(args.data_folder, 'valid_pre_kg.tsv'),
+            kgindex=kgidx)
+        test_inf_kg = KnowledgeGraph.create(
+            triple_files=osp.join(args.data_folder, 'test_inf_kg.tsv'),
+            kgindex=kgidx)
+        test_kg = KnowledgeGraph.create(
+            triple_files=osp.join(args.data_folder, 'test_pre_kg.tsv'),
+            kgindex=kgidx)
+    else:
+        train_kg = KnowledgeGraph.create(
+            triple_files=osp.join(args.data_folder, 'train_kg.tsv'),
+            kgindex=kgidx)
+        valid_kg = KnowledgeGraph.create(
+            triple_files=osp.join(args.data_folder, 'valid_kg.tsv'),
+            kgindex=kgidx)
+        test_kg = KnowledgeGraph.create(
+            triple_files=osp.join(args.data_folder, 'test_kg.tsv'),
+            kgindex=kgidx)
     """
     for lstr in DNF_lstr2name:
         test_sample_query(lstr, train_kg)
@@ -348,11 +366,20 @@ if __name__ == "__main__":
         elif args.mode == 'test':
             if '!' in lstr:
                 for j in range(0, args.num_negative - useful_num, args.store_each):
-                    all_query, all_qa_dict = sample_one_formula_query(lstr, valid_kg, test_kg, args.store_each,
-                                                         args.mode,
-                                                         args.meaningful_negation, args.double_check,
-                                                         args.negation_tolerance,
-                                                         use_full_matrix, args.ncpus, args.max_ans, all_qa_dict)
+                    if args.inductive:
+                        all_query, all_qa_dict = sample_one_formula_query(lstr, test_inf_kg, test_kg, args.store_each,
+                                                                         args.mode,
+                                                                         args.meaningful_negation, args.double_check,
+                                                                         args.negation_tolerance,
+                                                                         use_full_matrix, args.ncpus, args.max_ans,
+                                                                         all_qa_dict)
+                    else:
+                        all_query, all_qa_dict = sample_one_formula_query(lstr, valid_kg, test_kg, args.store_each,
+                                                                          args.mode,
+                                                                          args.meaningful_negation, args.double_check,
+                                                                          args.negation_tolerance,
+                                                                          use_full_matrix, args.ncpus, args.max_ans,
+                                                                          all_qa_dict)
                     now_data[lstr].extend(all_query)
                     with open(output_file_name, 'wt') as f:
                         json.dump(now_data, f)
@@ -360,10 +387,16 @@ if __name__ == "__main__":
 
             else:
                 for j in range(0, args.num_positive - useful_num, args.store_each):
-                    all_query, all_qa_dict = sample_one_formula_query(
-                        lstr, valid_kg, test_kg, args.store_each, args.mode, args.meaningful_negation,
-                        args.double_check, args.negation_tolerance, use_full_matrix, args.ncpus, args.max_ans,
-                        all_qa_dict)
+                    if args.inductive:
+                        all_query, all_qa_dict = sample_one_formula_query(
+                            lstr, test_inf_kg, test_kg, args.store_each, args.mode, args.meaningful_negation,
+                            args.double_check, args.negation_tolerance, use_full_matrix, args.ncpus, args.max_ans,
+                            all_qa_dict)
+                    else:
+                        all_query, all_qa_dict = sample_one_formula_query(
+                            lstr, valid_kg, test_kg, args.store_each, args.mode, args.meaningful_negation,
+                            args.double_check, args.negation_tolerance, use_full_matrix, args.ncpus, args.max_ans,
+                            all_qa_dict)
                     now_data[lstr].extend(all_query)
                     with open(output_file_name, 'wt') as f:
                         json.dump(now_data, f)

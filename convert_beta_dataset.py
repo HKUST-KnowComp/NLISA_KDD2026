@@ -369,11 +369,10 @@ def convert_beta_folder_inductive(beta_folder, output_folder):
     test_whole_kg = KnowledgeGraph.create(
         triple_files=[osp.join(beta_folder, 'train_graph.txt'),
                       osp.join(beta_folder, 'test_inference.txt'),
-                      osp.join(beta_folder, 'test_inference.txt')],
+                      osp.join(beta_folder, 'test_predict.txt')],
         kgindex=kgidx)
     test_inference_kg = KnowledgeGraph.create(
         triple_files=[osp.join(beta_folder, 'train_graph.txt'),
-                      osp.join(beta_folder, 'test_inference.txt'),
                       osp.join(beta_folder, 'test_inference.txt')],
         kgindex=kgidx)
     print("dump converted test KnowledgeGraph")
@@ -384,7 +383,7 @@ def convert_beta_folder_inductive(beta_folder, output_folder):
 if __name__ == "__main__":
     beta_folder = "/data/zwanggc/FirstOrderQueryEstimation/data/{}"
     output_folder = "./data/{}"
-    convert_beta_folder_inductive("data/FB15k-237-inductive", "data/FB15k-237-inductive")
+    convert_beta_folder_inductive("data/FB15k-237-EFOX-inductive-raw", "data/FB15k-237-EFOX-inductive-raw")
 
     for dataset in [
         "FB15k-237-q2b",

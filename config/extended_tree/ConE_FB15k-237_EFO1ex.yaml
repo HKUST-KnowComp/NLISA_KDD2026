@@ -1,6 +1,6 @@
 action: ['train', 'test']  # one of [train, train+valid, train+test, valid, test]
 seed: 0
-cuda: 0
+cuda: 1
 data:
   data_prefix: EFO1ex
   data_folder: data/FB15k-237-EFO1ex
@@ -24,11 +24,11 @@ train:
   warm_up_steps: 150000
   evaluate_every_steps: 15000
   save_every_steps: 10000
-  formula_id_file: 'data/FB15k-237-betae/train_formulas.csv'
+  formula_id_file: 'data/DNF_train_EFO1ex.csv'
 evaluate:  # only used when valid/test in action
   batch_size: 250
   print: true
-  formula_id_file: data/DNF_train_EFO1.csv
+  formula_id_file: data/DNF_evaluate_EFO1.csv
 estimator:
   embedding: exConE # one of [Transe, box, beta, dm]
   beta:

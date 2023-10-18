@@ -823,12 +823,16 @@ def remove_matrix_node(matrix, node_index):
     return new_matrix
 
 
-def kg2matrix(kg: KnowledgeGraph):
+def kg2matrix(kg: KnowledgeGraph, use_connected_part: bool = False):
     """
     The nodes of kg should always be labeled by number first.
+    use_connected_part: if True, only the connected part of the graph will be used.
     """
-    all_node_list = list(set(kg.node2or.keys()).union(set(kg.node2ir.keys())))
-    node_num = len(all_node_list)
+    if use_connected_part:
+        all_node_list = set(kg.node2or.keys()).union(set(kg.node2ir.keys()))
+        node_num = len(all_node_list)
+    else:
+        node_num = kg.num_entities
     kg_matrix = np.zeros((node_num, node_num), dtype=int)
     for triple in kg.triples:
         head, relation, tail = triple
