@@ -473,6 +473,7 @@ class ConjunctiveFormula:
         Very important so that we can ground entity then predicate, separately.
 
         We return two things, 1.the grounding dict, 2. the list of answer tuple
+        # FIXME: kg.nodeor changes over time, causing problems when sampling the tail entity.
         """
         grounded_dict = {}
         sub_graph_edge, sub_graph_negation_edge, pos_graph_nodes, pos_graph_edge = [], [], set(), set()
