@@ -32,23 +32,23 @@ query_2in = 'r1(s1,f)&!r2(s2,f)'
 query_2i = 'r1(s1,f)&r2(s2,f)'
 parser = argparse.ArgumentParser()
 #parser.add_argument("--output_name", type=str, default='new-qaa')
-parser.add_argument("--double_check", type=float, default=-0.01)
-parser.add_argument("--output_folder", type=str, default='data/FB15k-237-EFOX-inductive-raw')
-parser.add_argument("--data_folder", type=str, default='data/FB15k-237-EFOX-inductive-raw')
-parser.add_argument("--num_positive", type=int, default=400)
-parser.add_argument("--num_negative", type=int, default=100)
-parser.add_argument('--mode', choices=['train', 'valid', 'test'], default='test')
+parser.add_argument("--double_check", type=float, default=0.01)
+parser.add_argument("--output_folder", type=str, default='data/FB15k-EFO1ex-raw')
+parser.add_argument("--data_folder", type=str, default='data/FB15k-EFO1ex-raw')
+parser.add_argument("--num_positive", type=int, default=30000)
+parser.add_argument("--num_negative", type=int, default=30000)
+parser.add_argument('--mode', choices=['train', 'valid', 'test'], default='train')
 parser.add_argument("--meaningful_negation", type=bool, default=True)
 parser.add_argument("--negation_tolerance", type=int, default=1)
 parser.add_argument("--ncpus", type=int, default=10)
 parser.add_argument("--skip_exist", type=bool, default=False)
-parser.add_argument("--sample_formula_scope", type=str, default='EFOX', choices=['real_EFO1', 'EFOX_minimal', 'EFOX', 'EFO1ex'])
+parser.add_argument("--sample_formula_scope", type=str, default='EFO1ex', choices=['real_EFO1', 'EFOX_minimal', 'EFOX', 'EFO1ex'])
 parser.add_argument("--sample_formula_list", type=list, default=list(range(0, 1)))
-parser.add_argument("--start_index", type=int, default=0)
-parser.add_argument("--end_index", type=int, default=10)
+parser.add_argument("--start_index", type=int, default=5)
+parser.add_argument("--end_index", type=int, default=22)
 parser.add_argument("--max_ans", type=int, default=100)
-parser.add_argument("--store_each", type=int, default=100)
-parser.add_argument("--inductive", type=bool, default=True)
+parser.add_argument("--store_each", type=int, default=3000)
+parser.add_argument("--inductive", type=bool, default=False)
 
 
 lstr_3c = '((((r1(s1,e1))&(r2(e1,f)))&(r3(s2,e2)))&(r4(e2,f)))&(r5(e1,e2))'
@@ -134,7 +134,6 @@ def sample_one_formula_query(given_lstr, part_kg: KnowledgeGraph, full_kg: Knowl
     """
     if num_samples == 0:
         return []
-
     fof = parse_lstr_to_disjunctive_formula(given_lstr)
     free_variable_list = list(fof.free_term_dict.keys())
     free_variable_list.sort()
@@ -164,16 +163,22 @@ def sample_one_formula_query(given_lstr, part_kg: KnowledgeGraph, full_kg: Knowl
                 fof.append_qa_instances(qa_dict)
                 now_index += 1
                 if sample_mode == 'train':
-                    if full_answer is None:
+                    if full_answer is None and len(fof.formula_list) == 1:
                         full_answer = fof.formula_list[0].deterministic_query_set_with_initialization(
                             now_index, full_kg, None, False, epfo_constraint)
+                    elif len(fof.formula_list) != 1:
+                        full_answer = fof.deterministic_query(now_index, full_kg, 'set')
                     easy_answer = set()
                 else:
-                    if full_answer is None:
-                        full_answer = fof.formula_list[0].deterministic_query_set_with_initialization(
-                            now_index, full_kg, None, False, epfo_constraint)
-                    easy_answer = fof.formula_list[0].deterministic_query_set_with_initialization(
-                        now_index, part_kg, None, False, epfo_constraint)
+                    if len(fof.formula_list) != 1:
+                        full_answer = fof.deterministic_query(now_index, full_kg, 'set')
+                        easy_answer = fof.deterministic_query(now_index, part_kg, 'set')
+                    else:
+                        if full_answer is None:
+                            full_answer = fof.formula_list[0].deterministic_query_set_with_initialization(
+                                now_index, full_kg, None, False, epfo_constraint)
+                        easy_answer = fof.formula_list[0].deterministic_query_set_with_initialization(
+                            now_index, part_kg, None, False, epfo_constraint)
                 if full_answer - easy_answer and (max_ans is None or len(full_answer - easy_answer) <= use_max_ans):
                     if random.random() < double_checking:
                         if part_kg is None:
@@ -261,7 +266,7 @@ if __name__ == "__main__":
     elif args.sample_formula_scope == 'real_EFO1':
         formula_scope = index2newlstr
     elif args.sample_formula_scope == 'EFO1ex':
-        formula_scope = pd.read_csv(osp.join('data', 'DNF_train_EFO1.csv'))
+        formula_scope = pd.read_csv(osp.join('data', 'DNF_evaluate_EFO1.csv'))
     else:
         raise NotImplementedError
     '''

@@ -146,6 +146,28 @@ class ConeRelConjunction(nn.Module):
         x = self.layer0(x)
         return x
 
+
+class ConeRelIntersection(nn.Module):
+    def __init__(self, rel_dim, hidden_dim, num_layers):
+        super(ConeRelIntersection, self).__init__()
+        self.relation_dim = rel_dim
+        self.hidden_dim = hidden_dim
+        self.num_layers = num_layers
+        self.layer1 = nn.Linear(self.relation_dim, self.hidden_dim)
+        self.layer0 = nn.Linear(self.hidden_dim, self.relation_dim)
+        for nl in range(2, num_layers + 1):
+            setattr(self, "layer{}".format(nl), nn.Linear(self.hidden_dim, self.hidden_dim))
+        for nl in range(num_layers + 1):
+            nn.init.xavier_uniform_(getattr(self, "layer{}".format(nl)).weight)
+
+    def forward(self, x):
+        layer1_act = F.relu(self.layer1(x))
+        # (num_conj, batch_size, dim)
+        attention = F.softmax(self.layer2(layer1_act), dim=0)
+        new_rel_embedding = torch.sum(attention * x, dim=0)
+        return new_rel_embedding
+
+
 class ConeRelNegation(nn.Module):
     def __init__(self, rel_dim, hidden_dim, num_layers):
         super(ConeRelNegation, self).__init__()
@@ -219,7 +241,8 @@ class exConEstimator(ExtendedAppFOQEstimator):
         self.projection_net = ConeProjection(self.entity_dim, hidden_dim, num_layer)
         self.cone_intersection = ConeIntersection(self.entity_dim, drop)
         self.cone_negation = ConeNegation()
-        self.rel_conj_net = ConeRelConjunction(self.relation_dim, hidden_dim, num_layer)
+        # self.rel_conj_net = ConeRelConjunction(self.relation_dim, hidden_dim, num_layer)
+        self.rel_conj_net = ConeRelIntersection(self.relation_dim, hidden_dim, num_layer)
         self.rel_negation = ConeRelNegation(self.relation_dim, hidden_dim, num_layer)
 
     def get_entity_embedding(self, entity_ids: torch.Tensor):
