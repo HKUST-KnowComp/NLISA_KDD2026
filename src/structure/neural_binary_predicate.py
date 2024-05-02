@@ -80,7 +80,7 @@ class NeuralBinaryPredicate:
     def get_all_entity_rankings(self, batch_embedding_input, eval_batch_size=16, score='cos'):
         batch_size = batch_embedding_input.size(0)
         begin = 0
-        entity_ranking_list = []
+        entity_ranking_list, ranked_entity_list = [], []
         for begin in range(0, batch_size, eval_batch_size):
             end = begin + eval_batch_size
             eval_batch_embedding_input = batch_embedding_input[begin: end]
@@ -95,12 +95,13 @@ class NeuralBinaryPredicate:
                 ranking_score = - torch.norm(eval_batch_embedding_input - self.entity_embedding, dim=-1)
             # ranked_entity_ids[ranking] = {entity_id} at the {rankings}-th place
             ranked_entity_ids = torch.argsort(ranking_score, dim=-1, descending=True)
+            ranked_entity_list.append(ranked_entity_ids)
             # entity_rankings[entity_id] = {rankings} of the entity
             entity_rankings = torch.argsort(ranked_entity_ids, dim=-1, descending=False)
             entity_ranking_list.append(entity_rankings)
-
+        batch_ranked_entity = torch.cat(ranked_entity_list, dim=0)
         batch_entity_rankings = torch.cat(entity_ranking_list, dim=0)
-        return batch_entity_rankings
+        return batch_ranked_entity, batch_entity_rankings
 
     
     def get_all_entity_scores(self, batch_embedding_input, eval_batch_size=16):

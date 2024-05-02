@@ -13,7 +13,10 @@ class LogicalMPLayer(nn.Module):
     def __init__(self, hidden_dim, nbp: NeuralBinaryPredicate, layers=1, eps=0.1, agg_func='sum'):
         super(LogicalMPLayer, self).__init__()
         self.nbp = nbp
-        self.feature_dim = nbp.entity_embedding.size(1)
+        try:
+            self.feature_dim =  nbp.entity_embedding.size(1)
+        except:
+            self.feature_dim =  nbp.embeddings[0].embedding_dim
 
         self.hidden_dim = hidden_dim
         self.num_entities = nbp.num_entities

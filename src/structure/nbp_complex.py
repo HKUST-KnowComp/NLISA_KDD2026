@@ -50,22 +50,30 @@ class ComplEx(NeuralBinaryPredicate, nn.Module):
         return torch.sigmoid(score / self.scale)
 
     def estimate_tail_emb(self, head_emb, rel_emb):
-        lhs = head_emb[:, :self.embedding_dim], head_emb[:, self.embedding_dim:]
-        rel = rel_emb[:, :self.embedding_dim], rel_emb[:, self.embedding_dim:]
+        if len(rel_emb.shape) == 2:
+            lhs = head_emb[:, :self.embedding_dim], head_emb[:, self.embedding_dim:]
+            rel = rel_emb[:, :self.embedding_dim], rel_emb[:, self.embedding_dim:]
+        else:
+            lhs = head_emb[:,:, :self.embedding_dim], head_emb[:,:, self.embedding_dim:]
+            rel = rel_emb[:,:, :self.embedding_dim], rel_emb[:,:, self.embedding_dim:]
 
         return torch.cat([
             lhs[0] * rel[0] - lhs[1] * rel[1],
             lhs[0] * rel[1] + lhs[1] * rel[0]
-        ], 1)
+        ], -1)
 
     def estimate_head_emb(self, tail_emb, rel_emb):
-        rhs = tail_emb[:, :self.embedding_dim], tail_emb[:, self.embedding_dim:]
-        rel = rel_emb[:, :self.embedding_dim], -rel_emb[:, self.embedding_dim:]
+        if len(rel_emb.shape) == 2:
+            rhs = tail_emb[:, :self.embedding_dim], tail_emb[:, self.embedding_dim:]
+            rel = rel_emb[:, :self.embedding_dim], -rel_emb[:, self.embedding_dim:]
+        else:
+            rhs = tail_emb[:,:, :self.embedding_dim], tail_emb[:,:, self.embedding_dim:]
+            rel = rel_emb[:,:, :self.embedding_dim], -rel_emb[:,:, self.embedding_dim:]
 
         return torch.cat([
             rhs[0] * rel[0] - rhs[1] * rel[1],
             rhs[0] * rel[1] + rhs[1] * rel[0]
-        ], 1)
+        ], -1)
 
     def estiamte_rel_emb(self, head_emb, tail_emb):
         lhs = head_emb[:, :self.embedding_dim], head_emb[:, self.embedding_dim:]
