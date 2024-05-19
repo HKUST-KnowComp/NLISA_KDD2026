@@ -80,7 +80,7 @@ def parse_lstr_to_lformula(lstr: str) -> Formula:
     _lstr = remove_brackets(lstr)
 
     # identify top-level operator
-    if lstr[0] == '!':
+    if _lstr[0] == '!':
         sub_lstr = _lstr[1:]
         sub_formula = parse_lstr_to_lformula(sub_lstr)
         if sub_formula.op == 'pred':
