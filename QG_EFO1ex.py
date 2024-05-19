@@ -77,14 +77,14 @@ def compute_loss_bpr(positive_logit, negative_logit, subsampling_weight):
 
 def train_step(model, opt, data_loader: QueryAnsweringMixDataLoader, loss_function):
     model.train()
-    torch.autograd.set_detect_anomaly(True)
+    #torch.autograd.set_detect_anomaly(True)
     opt.zero_grad()
     query_data = data_loader.get_single_fof_list()
     emb_list, answer_list = [], []
     for formula in query_data:
-        if model.name != 'FINT':
+        if model.name != 'FIT':
             QG_instance = QueryGraph(query_data[formula].formula_list[0], device)
-            QG_embedding_batch = QG_instance.get_whole_graph_embedding(model=model)
+            QG_embedding_batch = QG_instance.get_whole_graph_embedding_extended(model=model)
             emb_list.append(QG_embedding_batch[0])
         else:
             QG_embedding_batch = model.solve_fof(query_data[formula], 'train')

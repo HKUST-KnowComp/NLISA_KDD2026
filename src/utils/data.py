@@ -1,4 +1,5 @@
 import copy
+import os
 import json
 from random import shuffle
 from collections import OrderedDict
@@ -10,6 +11,7 @@ from src.language.foq import ConjunctiveFormula, DisjunctiveFormula, Disjunction
 from src.language.grammar import parse_lstr_to_lformula, parse_lstr_to_lformula_v2, concate_iu_chains, \
     parse_lstr_to_disjunctive_formula
 
+formula2id = {'r1(s1,f1)': 0, '(r1(s1,e1))&(r2(e1,f1))': 1, '(r1(s1,e1))&((r2(e1,e2))&(r3(e2,f1)))': 2, '(r1(s1,f1))&(r2(s2,f1))': 3, '(r1(s1,f1))&((r2(s2,f1))&(r3(s3,f1)))': 4, '(r1(s1,e1))&((r2(s2,e1))&(r3(e1,f1)))': 5, '(r1(s1,e1))&((r2(e1,f1))&(r3(s2,f1)))': 6, '(r1(s1,f1))&(!(r2(s2,f1)))': 7, '((r1(s1,f1))&(r2(s2,f1)))&(!(r3(s3,f1)))': 8, '((r1(s1,e1))&(!(r2(s2,e1))))&(r3(e1,f1))': 9, '((r1(s1,e1))&(r2(e1,f1)))&(!(r3(s2,f1)))': 10, '(r1(s1,f1))|(r2(s2,f1))': 11, '((r1(s1,e1))&(r3(e1,f1)))|((r2(s2,e1))&(r3(e1,f1)))': 12, '((r1(s1,e1))&(!(r2(e1,f1))))&(r3(s2,f1))': 13, '(r1(s1,e1))&((r2(e1,f1))&(r3(e1,f1)))': 14, '(r1(s1,e1))&((r2(e1,f1))&(!(r3(e1,f1))))': 15, '(r1(s1,e1))&((r2(s2,e1))&((r3(e1,f1))&(r4(e1,f1))))': 16, '(r1(s1,e1))&((r2(e1,e2))&((r3(e1,e2))&(r4(e2,f1))))': 17, '(r1(s1,e1))&((r2(e1,e2))&((r3(e2,f1))&(r4(e2,f1))))': 18, '(r1(s1,f1))&(r2(e1,f1))': 19, '(r1(s1,f1))&((r2(s2,f1))&(r3(e1,f1)))': 20, '(r1(s1,e1))&((r2(s2,e2))&((r3(e1,e2))&((r4(e1,f1))&(r5(e2,f1)))))': 21, '(r1(s1,e1))&((r2(s2,e2))&((r3(e1,f1))&((r4(e1,f1))&((r5(e1,e2))&(r6(e2,f1))))))': 22}
 
 class QAACollatorWithNoisySentencePair:
     def __init__(self, lstr, answer_size=-1, noisy_sample_size=-1):
@@ -210,18 +212,20 @@ class QueryAnsweringMixDataLoader:
     def __init__(self, qaafile, target_lstr=None, size_limit = None, **dataloader_kwargs) -> None:
         self.dataloader_kwargs = dataloader_kwargs
 
-        with open(qaafile, 'rt') as f:
-            self.lstr_qaa = json.load(f)
+        folder = "/".join(qaafile.split("/")[:2])
         self.lstr_iterator = OrderedDict()
         self.lstr_data = OrderedDict()
+        self.lstr_qaa = {}
         samples_per_query = {}
         total_samplers = 0
-        for k in self.lstr_qaa:
-            if target_lstr:
-                if k not in target_lstr:
-                    continue
-            size_k = len(self.lstr_qaa[k])
-            samples_per_query[k] = size_k
+        for formula in target_lstr:
+            index = f"{formula2id[formula]:04d}" 
+            file = f"train_type{index}_EFO1ex_qaa.json"
+            with open(os.path.join(folder, file), 'rt') as f:
+                lstr_qaa = json.load(f)
+            self.lstr_qaa[formula] = lstr_qaa[formula]
+            size_k = len(lstr_qaa[formula])
+            samples_per_query[formula] = size_k
             total_samplers += size_k
 
         total_num_iterations = total_samplers // dataloader_kwargs['batch_size'] + 1

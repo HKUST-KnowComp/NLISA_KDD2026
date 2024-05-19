@@ -8,7 +8,7 @@ import numpy as np
 import sys
 import shutil
 
-from src.utils.class_util import fixed_depth_nested_dict
+from class_util import fixed_depth_nested_dict
 
 
 
@@ -266,20 +266,20 @@ def merge_EFOX_data(folder_path, all_formula_data_file):
 
 # output_dict = process_output_whole_folder('EFO-1_log/operator_MAML_LogicE/10_27', True, False)
 # process_output_whole_folder('EFO-1_log/original4compare', False, False)
-file_list = os.listdir('EFO-1_log/test_EFO1/FIT_NELL_aggregate')
-pickle_list = [file_name for file_name in file_list if file_name.endswith('pickle')]
-for pickle_file in pickle_list:
-    with open(os.path.join('EFO-1_log/test_EFO1/FIT_NELL_aggregate', pickle_file), 'rb') as f:
-        single_log = pickle.load(f)
-        formula = list(single_log.keys())[0]
-        MRR = single_log[formula]['MRR'] / single_log[formula]['num_queries'] * 100
-        print(f'{formula}: {MRR}')
+#file_list = os.listdir('EFO-1_log/test_EFO1/FIT_NELL_aggregate')
+#pickle_list = [file_name for file_name in file_list if file_name.endswith('pickle')]
+#for pickle_file in pickle_list:
+#    with open(os.path.join('EFO-1_log/test_EFO1/FIT_NELL_aggregate', pickle_file), 'rb') as f:
+#        single_log = pickle.load(f)
+#        formula = list(single_log.keys())[0]
+#        MRR = single_log[formula]['MRR'] / single_log[formula]['num_queries'] * 100
+#        print(f'{formula}: {MRR}')
 
 #
 # process_output_whole_folder('EFO-1_log/real_EFO1', ["step", "formula", "metric"], False, 'valid', {'metric': 'MRR'}, True, False)
 # process_output_whole_folder('EFO-1_log/real_EFO1', ["step", "formula", "metric"], False, 'test', {'metric': 'MRR'}, True, False)
 # process_output_whole_folder('EFO-1_log/test_EFO1', ["step", "formula", "metric"], False, 'test', {'metric': 'MRR'}, True, False)
-# process_output_whole_folder('EFO-1_log/extended_tree/ConE_FB15k-237_EFO1ex.yaml231015.18:39:2160538f5e', ["step", "formula", "metric"], False, 'test', {'metric': 'MRR'}, True, False)
+process_output_whole_folder('EFO-1_log/extended_tree/ConE_FB15k-237_EFO1ex.yaml240503.23:08:5711e052a4', ["step", "formula", "metric"], False, 'test', {'metric': 'MRR'}, True, False)
 # output_dict = process_output_whole_folder('EFO-1_log/operator_MAML_LogicE/10_10', False, False)
 #
 # aggregate_test('EFO-1_log/test_urgent', 'LogicE_0001_eval_False_lr_0.004', True)

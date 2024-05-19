@@ -174,7 +174,7 @@ class QueryGraph(nx.MultiGraph):
             for adj_edge in previous_edge_dict[adj_node]:
                 attr_dict = adj_edge[2]
                 pred_name = attr_dict['name']
-                rel_emb = model.get_relation_embedding(
+                rel_emb = model.get_rel_embedding(
                     torch.tensor(self.edge_grounded_entity_id_dict[pred_name]).to(self.device))
                 if attr_dict['type'] == 'positive':
                     rel_emb_list.append(rel_emb)

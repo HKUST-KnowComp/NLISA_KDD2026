@@ -254,7 +254,9 @@ class exConEstimator(ExtendedAppFOQEstimator):
     def get_whole_embedding(self, batch_size):
         axis_emb = torch.zeros(batch_size, self.entity_dim).to(self.device)
         arg_emb = torch.zeros_like(axis_emb)
-        self.cone_negation(axis_emb, arg_emb)
+        neg_axis_emb, neg_arg_emb  = self.cone_negation(axis_emb, arg_emb)
+        whole_emb = torch.cat([neg_axis_emb, neg_arg_emb], dim=-1)
+        return whole_emb
 
     def get_projection_embedding(self, proj_ids: torch.Tensor, emb):
         entity_axis_emb, entity_arg_emb = torch.chunk(emb, 2, dim=-1)
@@ -269,6 +271,7 @@ class exConEstimator(ExtendedAppFOQEstimator):
         return pro_emb
 
     def relation_conjunction(self, conj_rel_emb: List[torch.Tensor]):
+        conj_rel_emb = torch.stack(conj_rel_emb, dim=0)
         new_rel_emb = self.rel_conj_net(conj_rel_emb)
         return new_rel_emb
 
