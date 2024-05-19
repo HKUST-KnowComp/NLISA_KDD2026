@@ -1,5 +1,6 @@
 import copy
 import json
+import os
 from random import shuffle
 from collections import OrderedDict
 
@@ -207,11 +208,17 @@ class QueryAnsweringMixIterator:
 
 
 class QueryAnsweringMixDataLoader:
-    def __init__(self, qaafile, target_lstr=None, size_limit = None, **dataloader_kwargs) -> None:
+    def __init__(self, qaa_folder,mode, target_lstr=None, size_limit = None, **dataloader_kwargs) -> None:
         self.dataloader_kwargs = dataloader_kwargs
+        self.lstr_qaa = {}
+        for root, dirs, files in os.walk(qaa_folder):
+            for file in files:
+                if mode in file and file.endswith("json"):
+                    qaafile = os.path.join(root, file)
+                    with open(qaafile, 'rt') as f:
+                        qaa_data = json.load(f)
+                        self.lstr_qaa.update(qaa_data)
 
-        with open(qaafile, 'rt') as f:
-            self.lstr_qaa = json.load(f)
         self.lstr_iterator = OrderedDict()
         self.lstr_data = OrderedDict()
         samples_per_query = {}

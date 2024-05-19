@@ -421,14 +421,16 @@ if __name__ == "__main__":
         train_path_formula_list = list(set(train_path_formula_list).intersection(set(train_formulas)))
         train_other_formula_list = list(set(train_other_formula_list).intersection(set(train_formulas)))
         train_path_tm = QueryAnsweringMixDataLoader(
-            train_data_file,
+            data_folder,
+            'train',
             target_lstr=train_path_formula_list,
             batch_size=train_config['batch_size'],
             shuffle=False,
             num_workers=configure['data']['cpu'])
         if train_other_formula_list:
             train_other_tm = QueryAnsweringMixDataLoader(
-                train_data_file,
+                data_folder,
+                'train',
                 target_lstr=train_other_formula_list,
                 batch_size=train_config['batch_size'],
                 shuffle=False,
