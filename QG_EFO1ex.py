@@ -209,7 +209,7 @@ def eval_step(data_path, model, configure, device, step, writer=None):
     all_two_log, all_one_log, all_no_log = defaultdict(float), defaultdict(float), defaultdict(float)
     for ifof, fof in t:
         QG_instance = QueryGraph(fof.formula_list[0], device)
-        QG_embedding_list = QG_instance.get_whole_graph_embedding(model=model)
+        QG_embedding_list = QG_instance.get_whole_graph_embedding_extended(model=model)
         two_mar_log, mar_log, no_mar_logs = \
             eval_batch_query(model, QG_embedding_list, fof.easy_answer_list, fof.hard_answer_list)
         for metric in two_mar_log:
