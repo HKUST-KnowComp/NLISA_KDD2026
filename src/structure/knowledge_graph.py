@@ -28,12 +28,16 @@ class KnowledgeGraph:
         self.tr2h = defaultdict(list)
         self.r2ht = defaultdict(list)
         self.ht2r = defaultdict(list)
+        self.r2t = defaultdict(list)
+        self.r2h = defaultdict(list)
 
         for h, r, t in self.triples:
             self.hr2t[(h, r)].append(t)
             self.tr2h[(t, r)].append(h)
             self.r2ht[r].append((h, t))
             self.ht2r[(h, t)].append(r)
+            self.r2t[r].append(t)
+            self.r2h[r].append(h)
 
         if tensorize:
             self._build_triple_tensor()

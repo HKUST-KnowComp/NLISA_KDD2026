@@ -18,7 +18,7 @@ class ExComplEx(NeuralBinaryPredicate, nn.Module):
         self.num_relations = num_relations
         self.embedding_dim = embedding_dim
         self.device = device
-        #self.scale = scale
+        self.scale = scale
         self.sizes = (num_entities, num_relations, num_relations)
         self.embeddings = nn.ModuleList([
             nn.Embedding(s, 2 * self.embedding_dim, sparse=False)
@@ -78,7 +78,7 @@ class ExComplEx(NeuralBinaryPredicate, nn.Module):
         else:
             rhs = tail_emb[:,:, :self.embedding_dim], tail_emb[:,:, self.embedding_dim:]
             rel = rel_emb[:,:, :self.embedding_dim], -rel_emb[:,:, self.embedding_dim:]
-            
+
         return torch.cat([
             rhs[0] * rel[0] - rhs[1] * rel[1],
             rhs[0] * rel[1] + rhs[1] * rel[0]

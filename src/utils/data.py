@@ -129,5 +129,5 @@ class QueryAnsweringSeqDataLoader:
         for _, iterator in self.lstr_iterator.items():
             for batch in iterator:
                 batch_buffer.append(batch)
-        shuffle(batch_buffer)
+        #shuffle(batch_buffer)
         return batch_buffer

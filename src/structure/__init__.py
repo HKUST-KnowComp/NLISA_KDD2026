@@ -20,3 +20,6 @@ def get_nbp_class(name):
     if name.lower() == 'rescal':
         from .nbp_rescal import RESCAL
         return RESCAL
+    if name.lower() == 'excomplex':
+        from .nbp_Excomplex import ExComplEx
+        return ExComplEx
