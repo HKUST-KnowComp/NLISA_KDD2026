@@ -74,7 +74,7 @@ NELL-betae
 NELL-q2b
 ```
 
-We rearange them into different subfolders:
+We rearrange them into different subfolders:
 ```
 mkdir betae-dataset
 mv *betae betae-dataset
