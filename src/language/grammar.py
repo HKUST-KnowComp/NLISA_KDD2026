@@ -192,6 +192,7 @@ def parse_lstr_to_lformula_v2(lstr: str) -> Formula:
 
 
 def parse_lstr_to_disjunctive_formula(lstr: str) -> DisjunctiveFormula:
+    lstr = lstr.replace('f1', 'f')
     lformula = parse_lstr_to_lformula_v2(lstr)
     DNF_formula = DNF_Transformation(lformula)
     if isinstance(DNF_formula, Disjunction):

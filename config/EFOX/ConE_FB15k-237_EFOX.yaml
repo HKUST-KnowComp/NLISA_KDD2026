@@ -4,13 +4,14 @@ cuda: 0
 data:
   data_folder: data/FB15k-237-EFOX-final
   cpu: 10
+  data_prefix: EFOX
 load:
   load_model: True
-  checkpoint_path: ckpt/FB15k-237/ConE_full
+  checkpoint_path: pretrain/ckpt/FB15k-237/ConE_full
   step: 300000
 output:
   output_path: null
-  prefix: EFO-1_log
+  prefix: EFO-X_log
 train:
   L2_reg: 0
   formula_split: path

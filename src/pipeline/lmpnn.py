@@ -142,8 +142,10 @@ class LMPNNReasoner(Reasoner):
 
     def initialize_local_embedding(self):
         for term_name in self.formula.term_dict:
-            if self.formula.has_term_grounded_entity_id_list(term_name):
-                entity_id = self.formula.get_term_grounded_entity_id_list(term_name)
+            # if self.formula.has_term_grounded_entity_id_list(term_name):
+            if self.formula.term_grounded_entity_id_dict[term_name]:
+                # entity_id = self.formula.get_term_grounded_entity_id_list(term_name)
+                entity_id = self.formula.term_grounded_entity_id_dict[term_name]
                 emb = self.nbp.get_entity_emb(entity_id)
             elif self.formula.term_dict[term_name].is_existential:
                 emb = self.lgnn_layer.existential_embedding
@@ -160,9 +162,16 @@ class LMPNNReasoner(Reasoner):
         term_emb_dict = self.term_local_emb_dict
         pred_emb_dict = {}
         inv_pred_emb_dict = {}
-        for atomic_name in self.formula.atomic_dict:
-            pred_name = self.formula.atomic_dict[atomic_name].relation
+
+        if isinstance(self.formula, EFO1Query):
+            atomic_dict = self.formula.atomic_dict
+        else:
+            atomic_dict = self.formula.predicate_dict
+
+        for atomic_name in atomic_dict:
+            pred_name = atomic_dict[atomic_name].relation
             if self.formula.has_pred_grounded_relation_id_list(pred_name):
+
                 pred_emb_dict[pred_name] = self.get_rel_emb(pred_name)
                 inv_pred_emb_dict[pred_name] = self.get_rel_emb(pred_name, inv=True)
 
@@ -171,7 +180,7 @@ class LMPNNReasoner(Reasoner):
         ):
             term_emb_dict = self.lgnn_layer(
                 term_emb_dict,
-                self.formula.atomic_dict,
+                atomic_dict,
                 pred_emb_dict,
                 inv_pred_emb_dict)
 

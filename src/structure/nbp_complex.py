@@ -79,7 +79,9 @@ class ComplEx(NeuralBinaryPredicate, nn.Module):
         ], 1)
 
     def get_relation_emb(self, relation_id_or_tensor, inv=False):
-        rel_id = torch.tensor(relation_id_or_tensor, device=self.device)
+        rel_id = torch.tensor(relation_id_or_tensor).to( device=self.device)
+        assert rel_id[0].item() == relation_id_or_tensor[0]
+        # rel_id = torch.from_numpy(np.array(relation_id_or_tensor)).to(self.device)
         if inv:
             pair_id = torch.div(rel_id, 2, rounding_mode='floor')
             origin_modulo_id = torch.remainder(rel_id, 2)

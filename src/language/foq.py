@@ -1031,6 +1031,18 @@ class DisjunctiveFormula:
             self.term_name2predicate_name_dict[head.name].append(pred_name)
             self.term_name2predicate_name_dict[tail.name].append(pred_name)
 
+    def has_term_grounded_entity_id_list(self, key):
+        return len(self.term_grounded_entity_id_dict[key]) > 0
+
+    def get_term_grounded_entity_id_list(self, key):
+        return self.term_grounded_entity_id_dict[key]
+
+    def has_pred_grounded_relation_id_list(self, key):
+        return len(self.pred_grounded_relation_id_dict[key]) > 0
+
+    def get_pred_grounded_relation_id_list(self, key):
+        return self.pred_grounded_relation_id_dict[key]
+
     def append_relation_and_symbols(self, append_dict):
         for sub_formula in self.formula_list:
             sub_append_dict = {key: append_dict[key] for key in append_dict if key in sub_formula.term_dict or
@@ -1074,6 +1086,24 @@ class DisjunctiveFormula:
         return all_answer
 
     @property
+    def free_variable_dict(self):
+        return {k: v
+                for k, v in self.term_dict.items()
+                if v.state == Term.FREE}
+
+    @property
+    def universal_variable_dict(self):
+        return {k: v
+                for k, v in self.term_dict.items()
+                if v.state == Term.UNIVERSAL}
+
+    @property
+    def existential_variable_dict(self):
+        return {k: v
+                for k, v in self.term_dict.items()
+                if v.state == Term.EXISTENTIAL}
+                
+    @property
     def lstr(self):
         if len(self.formula_list) == 1:
             lstr = self.formula_list[0].lstr
@@ -1084,6 +1114,12 @@ class DisjunctiveFormula:
     @property
     def formula(self):
         return self.lstr
+
+    @property
+    def quantifier_rank(self):
+        return len(self.existential_variable_dict) \
+            + len(self.universal_variable_dict) \
+            + len(self.free_variable_dict)
 
 
 class EFO1Query:

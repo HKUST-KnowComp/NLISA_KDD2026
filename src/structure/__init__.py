@@ -8,3 +8,6 @@ def get_nbp_class(name):
     if name.lower() == 'complex':
         from .nbp_complex import ComplEx
         return ComplEx
+    if name.lower() == 'excomplex':
+        from .nbp_Excomplex import ExComplEx
+        return ExComplEx

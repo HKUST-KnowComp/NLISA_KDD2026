@@ -1,14 +1,14 @@
 action: ['train', 'test']  # one of [train, train+valid, train+test, valid, test]
 seed: 0
-cuda: 1
+cuda: 0
 data:
   data_prefix: EFO1ex
   data_folder: data/FB15k-237-EFO1ex
-  cpu: 10
+  cpu: 0
 load:
   load_model: False
-  checkpoint_path: None
-  step: 0
+  checkpoint_path: EFO-1_log/extended_tree/ConE_FB15k-237_EFO1ex.yaml240526.15:29:43cc386c51
+  step: 150000
 output:
   output_path: null
   prefix: EFO-1_log
@@ -23,7 +23,7 @@ train:
   log_every_steps: 100
   warm_up_steps: 150000
   evaluate_every_steps: 15000
-  save_every_steps: 10000
+  save_every_steps: 15000
   formula_id_file: 'data/DNF_train_EFO1ex.csv'
 evaluate:  # only used when valid/test in action
   batch_size: 250

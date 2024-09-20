@@ -2,7 +2,7 @@ action: ['test']  # one of [train, train+valid, train+test, valid, test]
 seed: 0
 cuda: 2
 data:
-  data_folder: data/FB15k-237-EFO1
+  data_folder: data/FB15k-237-EFO1ex
   cpu: 10
   data_prefix: real_EFO1
 load:
