@@ -111,7 +111,7 @@ class QueryAnsweringSeqDataLoader:
             if not qaa:
                 print(lstr, "query type is empty, continue")
                 continue
-            self.lstr_iterator[lstr] = DataLoader(qaa[:size_limit],
+            self.lstr_iterator[lstr] = DataLoader(qaa,
                                                   collate_fn=QAACollator(lstr),
                                                   **self.dataloader_kwargs)
 

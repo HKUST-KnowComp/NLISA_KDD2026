@@ -1120,6 +1120,23 @@ class DisjunctiveFormula:
         return len(self.existential_variable_dict) \
             + len(self.universal_variable_dict) \
             + len(self.free_variable_dict)
+    @property
+    def num_instances(self):
+        num_instances = len(self.easy_answer_list)
+        assert num_instances == len(self.hard_answer_list)
+        for k in self.symbol_dict:
+            assert num_instances == len(
+                self.get_term_grounded_entity_id_list(k))
+
+        for k in self.predicate_dict:
+            assert num_instances == len(
+                self.get_pred_grounded_relation_id_list(k))
+
+        return len(self.easy_answer_list)
+
+    @property
+    def num_predicates(self):
+        return self.formula.num_predicates
 
 
 class EFO1Query:

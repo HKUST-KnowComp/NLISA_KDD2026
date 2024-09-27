@@ -4,6 +4,7 @@ import os.path as osp
 from collections import defaultdict
 
 import torch
+import time
 import tqdm
 from tqdm import trange
 import json
@@ -21,11 +22,12 @@ from fol import BetaEstimator4V, BoxEstimator, LogicEstimator, NLKEstimator, Con
 from fol import order_bounds
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--config", type=str, default="config/extended_tree/ConE_FB15k-237_EFO1ex.yaml")
+parser.add_argument("--config", type=str, default="config/original/ConE_FB15k-237.yaml")
 
 
 path_formula_list = ['r1(s1,f1)', '(r1(s1,e1))&(r2(e1,f1))', '(r1(s1,e1))&((r2(e1,e2))&(r3(e2,f1)))']
 
+beta_other_formula_list = [ '(r1(s1,f1))&(r2(s2,f1))', '(r1(s1,f1))&((r2(s2,f1))&(r3(s3,f1)))', '(r1(s1,f1))&(!(r2(s2,f1)))', '((r1(s1,f1))&(r2(s2,f1)))&(!(r3(s3,f1)))', '((r1(s1,e1))&(!(r2(s2,e1))))&(r3(e1,f1))', '((r1(s1,e1))&(r2(e1,f1)))&(!(r3(s2,f1)))', '((r1(s1,e1))&(!(r2(e1,f1))))&(r3(s2,f1))']
 
 def read_from_yaml(yaml_path):
     import yaml
@@ -166,10 +168,14 @@ def eval_batch_query(model, pred_emb_list, easy_ans_list, hard_ans_list):
             #  create a new torch Tensor for batch_entity_range
             ranking = ranking.scatter_(1, argsort, torch.arange(model.n_entity).to(torch.float).
                                        repeat(argsort.shape[0], 1).to(device))
+            f_str = 'f'
             # achieve the ranking of all entities
             for i in range(all_logit.shape[0]):
-                easy_ans = [instance[0] for instance in easy_ans_list[i][f_str]]
-                hard_ans = [instance[0] for instance in hard_ans_list[i][f_str]]
+                # easy_ans = [instance[0] for instance in easy_ans_list[i][f_str]]
+                # hard_ans = [instance[0] for instance in hard_ans_list[i][f_str]]
+                easy_ans = [instance for instance in easy_ans_list[i][f_str]]
+                hard_ans = [instance for instance in hard_ans_list[i][f_str]]
+
                 mrr, h1, h3, h10 = ranking2metrics(ranking[i], easy_ans, hard_ans, device)
                 two_marginal_logs['MRR'] += mrr
                 two_marginal_logs['HITS1'] += h1
@@ -202,14 +208,16 @@ def eval_step(data_path, model, configure, device, step, writer=None):
         data_path,
         target_lstr=None,
         batch_size=configure['evaluate']['batch_size'],
+        size_limit = 100, 
         shuffle=False,
         num_workers=0)
     fof_list = test_dataloader.get_fof_list_no_shuffle()
     t = tqdm.tqdm(enumerate(fof_list), total=len(fof_list))
+    begin_time = time.time()
     all_two_log, all_one_log, all_no_log = defaultdict(float), defaultdict(float), defaultdict(float)
     for ifof, fof in t:
         QG_instance = QueryGraph(fof.formula_list[0], device)
-        QG_embedding_list = QG_instance.get_whole_graph_embedding_extended(model=model)
+        QG_embedding_list = QG_instance.get_whole_graph_embedding(model=model)
         two_mar_log, mar_log, no_mar_logs = \
             eval_batch_query(model, QG_embedding_list, fof.easy_answer_list, fof.hard_answer_list)
         for metric in two_mar_log:
@@ -218,6 +226,10 @@ def eval_step(data_path, model, configure, device, step, writer=None):
             all_one_log[metric] += mar_log[metric]
         for metric in no_mar_logs.keys():
             all_no_log[metric] += no_mar_logs[metric]
+
+    end_time = time.time()
+    elapsed_time = end_time - begin_time
+    print(f"Elapsed time: {elapsed_time} seconds")
     for metric in all_two_log:
         if metric != 'num_queries':
             all_two_log[metric] /= all_two_log['num_queries']
@@ -417,6 +429,7 @@ if __name__ == "__main__":
             if formula in path_formula_list:
                 train_path_formula_list.append(formula)
             else:
+            #elif formula in beta_other_formula_list:
                 train_other_formula_list.append(formula)
         train_path_formula_list = list(set(train_path_formula_list).intersection(set(train_formulas)))
         train_other_formula_list = list(set(train_other_formula_list).intersection(set(train_formulas)))
@@ -497,8 +510,13 @@ if __name__ == "__main__":
                         writer.save_pickle(all_metrics, f"all_logging_valid_{step}_{formula_id}.pickle")
                 if 'test' in configure['action']:
                     all_metrics = defaultdict(dict)
+                    data_path = osp.join(configure['data']['data_folder'], 'betae-test-qaa.json')
+                    formula_log = eval_step(data_path, model, configure, device, step, writer)
+
+
                     for i, row in tqdm.tqdm(all_formula_data.iterrows(), total=len(all_formula_data)):
                         formula_id = row['formula_id']
+                        #formula_id = 'type0021'
                         formula = row['formula']
                         data_path = osp.join(configure['data']['data_folder'], f'test_{formula_id}_{prefix}_qaa.json')
                         if not osp.exists(data_path):

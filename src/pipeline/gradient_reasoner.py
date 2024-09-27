@@ -47,6 +47,8 @@ class GradientEFOReasoner(Reasoner):
 
         while not check_all_var_initialized():
             for alstr, atomic in self.formula.atomic_dict.items():
+            # for alstr, atomic in self.formula.predicate_dict.items():
+
                 pred_name = atomic.relation
                 head_name, tail_name = atomic.head.name, atomic.tail.name
 

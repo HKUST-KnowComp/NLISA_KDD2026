@@ -63,7 +63,8 @@ class QueryGraph(nx.MultiGraph):
                     initialized_free.add(adj_node)
         whole_distance_dict = defaultdict(int)
         for free_variable_index in range(self.f_num):
-            f_name = f'f{free_variable_index + 1}'
+            # f_name = f'f{free_variable_index + 1}'
+            f_name = f'f'
             distance_dict = nx.single_source_shortest_path_length(deepcopy_g, f_name)
             for e_node in distance_dict:
                 whole_distance_dict[e_node] += distance_dict[e_node]
@@ -198,7 +199,7 @@ class QueryGraph(nx.MultiGraph):
             node_emb = self.get_node_embedding(model, node, embedding_dict)
             embedding_dict[node] = node_emb
         if self.f_num == 1:
-            return [embedding_dict['f1']]
+            return [embedding_dict['f']]
         else:
             return [embedding_dict['f1'], embedding_dict['f2']]
 

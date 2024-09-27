@@ -3,7 +3,7 @@ A file maintains various reasoners
 """
 from abc import abstractmethod
 from collections import defaultdict
-
+import copy
 import torch
 from torch import nn
 import torch.nn.functional as F
@@ -16,6 +16,25 @@ def atomic2str(atomic):
     t = atomic.tail.name
     r = atomic.relation
     return f'{r}({h},{t})'
+
+def find_conneced_nodes(var, neighbor_edges, edge2atomic):
+    nodes = set()
+    for edge in neighbor_edges:
+        
+        if edge2atomic[edge].head.name == var:
+            node = edge2atomic[edge].tail.name
+        else:
+            node = edge2atomic[edge].head.name 
+        if 's' not in node:
+            nodes.add(node)
+    return nodes
+
+def conj_list(truth_value_list, tnorm):
+    assert len(truth_value_list) > 0
+    truth_value = truth_value_list[0]
+    for i in range(1, len(truth_value_list)):
+        truth_value = tnorm.conjunction(truth_value, truth_value_list[i])
+    return truth_value
 
 class Reasoner:
     formula: EFO1Query = None
@@ -166,7 +185,7 @@ class Reasoner:
 
     def cache_adaptive_values(self, kg, observed_kg, ex_nbp, is_cached=True):
         if is_cached:
-            self.cache_ada = torch.load(f"pretrain/{kg}/cache_ada_min.pt")
+            self.cache_ada = torch.load(f"pretrain/{kg}/cache_ada_exp.pt")
         else:
             self.cache_ada = torch.zeros(ex_nbp.num_entities, ex_nbp.num_relations)
             from tqdm import trange
@@ -190,12 +209,14 @@ class Reasoner:
                         scaling = torch.log(torch.exp(logits[r_index][observed_t_list]).min()) if len(observed_t_list) else init_scaling[r_index]
                         self.cache_ada[h_index, r_index] = scaling 
                 torch.cuda.empty_cache()
-            torch.save(self.cache_ada, f"pretrain/{kg}/cache_ada_min.pt")
+            torch.save(self.cache_ada, f"pretrain/{kg}/cache_ada_exp.pt")
         self.cache_ada = self.cache_ada.to(self.nbp.device)
 
 
     def scaling_s_tail_prob(self, atomic, var_domain, var_assign, batch_logits, observed_kg, cache=True):
         if cache:
+        # if False:
+
             h_ids, r_ids = self.formula.term_grounded_entity_id_dict[atomic.head.name], self.formula.pred_grounded_relation_id_dict[atomic.relation]
             scalings = self.cache_ada[h_ids, r_ids]
             # scaled_scores = batch_scores * scalings.unsqueeze(-1)
@@ -219,13 +240,13 @@ class Reasoner:
                     # scaled_tail_pro = batch_scores[i] * scaling
                     # to_do = torch.exp(torch.topk(batch_logits[i], 3)[0]).mean()
                     # to_do = torch.exp(batch_logits[i][id_rank]).mean() if num_selected else torch.exp(batch_logits).sum()
-                    to_do = torch.log(torch.exp(batch_logits[i][id_rank]).mean()) if num_selected else torch.logsumexp(batch_logits[i],-1)
+                    to_do = torch.log(torch.exp(batch_logits[i][id_rank]).min()) if num_selected else torch.logsumexp(batch_logits[i],-1)
                     # to_do = torch.log(torch.exp(batch_logits[i][id_rank]).mean()) if num_selected else torch.log(torch.exp(batch_logits).sum())
                     # to_do = torch.exp(batch_logits[i][id_rank]).mean() if num_selected else torch.exp(batch_logits).sum()
                     # scaled_tail_pro = torch.exp(batch_logits[i]) / to_do
                     scaled_tail_pro = torch.exp((batch_logits[i] - to_do) / 1) 
                     clamp_batch_prob = torch.clamp(scaled_tail_pro, 0, 1)
-                    # clamp_batch_prob[id_rank] = 1
+                    clamp_batch_prob[id_rank] = 1
                     to_scale[i] = clamp_batch_prob
 
         return to_scale
@@ -491,6 +512,195 @@ class Reasoner:
         # final_ranking = torch.gather(var_assign['f'], dim=-1, index=sorted_indices)
 
         return batch_graph_truth_values
+
+
+    def new_assign_and_score(self, nbp, qg, var_domain, var_assign, observed_kg=None, cache = True):
+        # var_assign : from the global constraint
+        # var_domain : from the local constraint
+        # new var_domain : {x: {'entity2ranking':, 'ranking2entity} from the local constraint
+
+        tnorm = ProductTNorm()
+        emb_dict, score_dict = defaultdict(list), {}
+        constraints_s= {atomic_name for atomic_name in qg.edges if 's' in atomic_name}
+
+        atomic_s2scores = defaultdict(dict)
+        for atomic_s in constraints_s:
+            # compute constraint related to constant nodes
+            atomic = qg.edge2atomic[atomic_s]
+            rel_id = self.formula.pred_grounded_relation_id_dict[atomic.relation]
+            rel_emb = nbp.get_relation_emb(rel_id)
+            if 's' in atomic.head.name:
+                    head_id = self.formula.term_grounded_entity_id_dict[atomic.head.name]
+                    head_emb = nbp.get_entity_emb(head_id)
+                    if 'e' in atomic.tail.name:
+                        tail_emb = nbp.get_entity_emb(var_domain[atomic.tail.name]['ranking2entity'])
+                    else:
+                        tail_emb = nbp.get_entity_emb(var_assign[atomic.tail.name])
+                    esitimated_tail_emb = nbp.estimate_tail_emb(head_emb, rel_emb)
+                    logits =  torch.bmm(tail_emb, esitimated_tail_emb.unsqueeze(-1)).squeeze()
+                    if len(logits.shape) == 1: # avoild shape=1 when batch size = 1
+                        logits = logits.unsqueeze(0)
+                    # batch_scores = F.softmax(logits, -1)
+                    batch_scores = self.scaling_s_tail_prob(atomic, var_domain, var_assign, logits, observed_kg, cache= cache)
+                    score_dict[atomic_s] = batch_scores
+
+                    atomic_s2scores[atomic.tail.name].update({atomic_s:batch_scores})
+
+            elif 's' in atomic.tail.name:
+                pass
+        atomic2truth_values = {}
+        todo_edges = copy.deepcopy(qg.edge2atomic)
+        node2state = defaultdict(list)
+        for e_var in qg.ordering_e[::-1]:
+        # for e_var in qg.ordering_e:
+            constraints_e = {atomic_name for atomic_name in todo_edges if e_var in atomic_name}
+            connect_nodes = find_conneced_nodes(e_var, constraints_e, qg.edge2atomic)
+            if len(connect_nodes) > 0:#select  existenial nodes util one node is left, in our case it's f
+                leaf_node = 'f'
+            else:
+                leaf_node = list(connect_nodes)[0]
+
+            constraint_e_atomics = {constraint : qg.edge2atomic[constraint] for constraint in constraints_e}
+            batch_truth_values = None
+            for name, atomic in constraint_e_atomics.items():
+                rel_id = self.formula.pred_grounded_relation_id_dict[atomic.relation]
+                is_inv =  atomic.tail.name != e_var
+                rel_emb = nbp.get_relation_emb(rel_id)
+
+                if atomic.tail.name == e_var:
+                    tail_emb = nbp.get_entity_emb(var_domain[e_var]['ranking2entity'])
+                    if 's' in atomic.head.name:
+                        atomic_truth_values =  atomic_s2scores[e_var][name]
+                        local_truth_values = atomic_truth_values.unsqueeze(-1)
+                    elif 'f' in atomic.head.name:
+                        pass
+                    else: #'e' in atomic.head.name
+                        if var_assign[atomic.head.name] == None:
+                            #logits = relation_truth_values[(e_var, name)].unsqueeze(-1)
+                            #continue
+                            head_emb = nbp.get_entity_emb(var_domain[atomic.head.name]['ranking2entity'])
+                            rel_emb = rel_emb.unsqueeze(-2)
+                            emb_t = nbp.estimate_tail_emb(head_emb, rel_emb)
+                            logits = torch.bmm(emb_t, tail_emb.transpose(-1,-2))
+                            atomic_scaling, atomic_truth_values = self.scaling_v_tail_prob(atomic, var_domain, var_assign, logits, observed_kg, cache = cache)
+                            score_dict[name] = atomic_truth_values
+                            if len(atomic_s2scores[atomic.head.name]) > 0:
+                                s_truth_value_list = list(atomic_s2scores[atomic.head.name].values())
+                                s_truth = s_truth_value_list[0]
+                                for i in range(1, len(s_truth_value_list)):
+                                    s_truth = tnorm.conjunction(s_truth, (s_truth_value_list[i]))
+                                local_truth_values ,indices = torch.max(tnorm.conjunction(atomic_truth_values, s_truth.unsqueeze(-1)), dim=-2)
+                            else:
+                                local_truth_values ,indices = torch.max(atomic_truth_values, dim=-2)
+                            # local_truth_values ,indices = torch.max(atomic_truth_values, dim=-2)
+
+                            local_truth_values = local_truth_values.unsqueeze(-1)
+                        else:
+                            atomic_truth_values = atomic2truth_values[name]
+                            local_truth_values = atomic_truth_values.clone()
+
+                else: #atomic.tail.name != e_var
+                    head_emb = nbp.get_entity_emb(var_domain[e_var]['ranking2entity'])
+                    if 's' in atomic.tail.name:
+                        pass
+                    elif 'f' in atomic.tail.name:
+                        tail_emb = nbp.get_entity_emb(var_assign['f'])
+                        rel_emb = rel_emb.unsqueeze(-2)
+                        #esitimated_head_emb = nbp.reverse_estimate_head_emb(tail_emb, rel_emb)
+                        #logits = torch.bmm(head_emb, esitimated_head_emb.transpose(-1,-2))
+                        emb_t = nbp.estimate_tail_emb(head_emb, rel_emb)
+                        logits = torch.bmm(emb_t, tail_emb.transpose(-1,-2))
+                        atomic_scaling, atomic_truth_values = self.scaling_v_tail_prob(atomic, var_domain, var_assign, logits, observed_kg, cache=cache)
+                        score_dict[name] = atomic_truth_values
+                        local_truth_values = atomic_truth_values.clone()
+
+                        
+                    else: #'e' in atomic.tail.name
+                        # We first continue when atomic.tail.name are not 
+                        if var_assign[atomic.tail.name] == None:
+                            tail_emb = nbp.get_entity_emb(var_domain[atomic.tail.name]['ranking2entity'])
+                            #head_emb = nbp.get_entity_emb(var_domain[atomic.head.name])
+                            rel_emb = rel_emb.unsqueeze(-2)
+                            emb_t = nbp.estimate_tail_emb(head_emb, rel_emb)
+                            logits = torch.bmm(emb_t, tail_emb.transpose(-1,-2))
+                            atomic_scaling, atomic_truth_values = self.scaling_v_tail_prob(atomic, var_domain, var_assign, logits, observed_kg, cache=cache)
+                            score_dict[name] = atomic_truth_values
+
+                            # if len(atomic_s2scores[atomic.head.name]) > 0:
+                            #     #s_truth_value_list = list(atomic_s2scores[atomic.head.name].values())
+                            #     s_truth_value_list = list(atomic_s2scores[atomic.head.name].values())
+                            #     s_truth = s_truth_value_list[0]
+                            #     for i in range(1, len(s_truth_value_list)):
+                            #         s_truth = tnorm.conjunction(s_truth, (s_truth_value_list[i]))
+                            # local_truth_values ,indices = torch.max(tnorm.conjunction(atomic_truth_values, s_truth.unsqueeze(-2)), dim=-1)
+                            # local_truth_values = local_truth_values.unsqueeze(-1)
+
+                            local_truth_values = atomic_truth_values
+                        else:# the same as 'f' in atomic.tail.name:
+                            atomic_truth_values = atomic2truth_values[name]
+                            local_truth_values = atomic_truth_values.clone()
+
+                    
+                atomic2truth_values[name] = atomic_truth_values
+
+                local_atomic_truth_values = 1 - local_truth_values if atomic.negated else local_truth_values
+
+                if batch_truth_values == None:
+                    batch_truth_values = local_atomic_truth_values
+                else:
+                    batch_truth_values = tnorm.conjunction(local_atomic_truth_values, batch_truth_values)
+                if 's' in name or leaf_node in name:
+                    del todo_edges[name]
+                # del todo_edges[name]
+
+            if atomic.head.name in node2state:
+                nodestate = conj_list(node2state[atomic.head.name], tnorm)
+                batch_truth_values = tnorm.conjunction(nodestate.unsqueeze(-1), batch_truth_values)          
+            state, indices  = torch.max(batch_truth_values, dim=-2)
+            node2state[leaf_node].append(state)
+            # for node in connect_nodes:
+            #     batch_node_value_list = []
+            #     for constarint in constraints_e:
+            #         if 'f' in constarint:
+            #             continue
+            #         node_constraint_value = score_dict[constarint]
+            #         if 's' in constarint:
+            #             node_constraint_value = node_constraint_value.unsqueeze(-1)
+            #         batch_node_value_list.append(node_constraint_value)
+            #     node_state, _indices = torch.max(conj_list(batch_node_value_list, tnorm), dim=-2)
+            #     node2state[node].append(node_state)
+            batch_assigned_entity = torch.gather(var_domain[e_var]['ranking2entity'], dim=1, index = indices.squeeze(-2))
+            var_assign[e_var] = batch_assigned_entity
+            for name, atomic in constraint_e_atomics.items():
+                if 's' in name:
+                    atomic2truth_values[name] = torch.gather(atomic2truth_values[name], dim=1, index = indices.squeeze(-2))
+                else:
+                    if var_assign[atomic.head.name] == None or var_assign[atomic.tail.name] == None:
+                        if e_var == atomic.head.name:
+                            new_indices = indices.expand(-1, var_domain[atomic.head.name]['ranking2entity'].shape[1], -1)
+                            atomic2truth_values[name] = torch.gather(atomic2truth_values[name].transpose(-1,-2), dim=-1, index = new_indices)
+                        elif e_var == atomic.tail.name:
+                            new_indices = indices.unsqueeze(-2).expand(-1, var_domain[atomic.head.name]['ranking2entity'].shape[1], -1)
+                            atomic2truth_values[name] = torch.gather(atomic2truth_values[name], dim=-1, index = new_indices)
+
+                        continue # not change
+
+
+        f_edges =  {atomic_name for atomic_name in todo_edges if 'f' in atomic_name}
+
+        batch_truth_value = conj_list(node2state['f'], tnorm) if 'f' in node2state else None
+
+        for f_edge in f_edges:
+            atomic_truth_value = 1 - atomic_s2scores['f'][f_edge] if '!' in f_edge else atomic_s2scores['f'][f_edge]
+            if batch_truth_value == None:
+                batch_truth_value = atomic_truth_value
+            else:
+                batch_truth_value = tnorm.conjunction(batch_truth_value, atomic_truth_value)
+
+        return batch_truth_value
+
+
+
 
 
     def set_local_embedding(self, key, tensor):

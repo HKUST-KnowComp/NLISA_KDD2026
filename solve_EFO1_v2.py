@@ -7,6 +7,7 @@ import random
 from collections import defaultdict
 from typing import List
 import copy
+import time
 
 import numpy as np
 import scipy.sparse
@@ -29,16 +30,16 @@ torch.autograd.set_detect_anomaly(True)
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--sleep", type=int, default=0)
-parser.add_argument("--ckpt", type=str, default='sparse/NELL/torch_0.0002_0.001.ckpt')
+parser.add_argument("--ckpt", type=str, default='pretrain/matrix/new_0_474_matrix_0.0002_0.001.ckpt')
 parser.add_argument("--batch_size", type=int, default=1)
-parser.add_argument("--cuda", type=int, default=1)
-parser.add_argument("--data_folder", type=str, default='data/NELL-EFO1')
+parser.add_argument("--cuda", type=int, default=0)
+parser.add_argument("--data_folder", type=str, default='data/KG/FB15K-237')
 parser.add_argument("--mode", type=str, default='test', choices=['valid', 'test'])
 parser.add_argument("--e_norm", type=str, default='Godel', choices=['Godel', 'product'])
 parser.add_argument("--c_norm", type=str, default='product', choices=['Godel', 'product'])
 parser.add_argument("--max", type=int, default=10)
-parser.add_argument("--data_type", type=str, default='EFO1', choices=['BetaE', 'EFO1', 'EFO1_l'])
-parser.add_argument("--formula", type=list, default=['((((r1(s1,e1))&(r2(e1,f)))&(r3(s2,e2)))&(r4(e2,f)))&(r5(e1,e2))', '(((((r1(s1,e1))&(r2(e1,f)))&(r3(s2,e2)))&(r4(e2,f)))&(r5(e1,e2)))&(r6(e1,f))'])
+parser.add_argument("--data_type", type=str, default='BetaE', choices=['BetaE', 'EFO1', 'EFO1_l', 'EFO1_ex'])
+parser.add_argument("--formula", type=list, default=['((r1(s1,e1))&(r3(e1,f)))|((r2(s2,e1))&(r3(e1,f)))'])
 negation_list = ['(r1(s1,f))&(!(r2(s2,f)))', '((r1(s1,f))&(r2(s2,f)))&(!(r3(s3,f)))',
                  '((r1(s1,e1))&(!(r2(s2,e1))))&(r3(e1,f))', '((r1(s1,e1))&(r2(e1,f)))&(!(r3(s2,f)))',
                  '((r1(s1,e1))&(!(r2(e1,f))))&(r3(s2,f))']
@@ -201,18 +202,19 @@ def extend_ans(ans_node, sub_ans_node, sub_graph: KnowledgeGraph, neg_sub_graph:
 
 @torch.no_grad()
 def construct_matrix_list(head_node, tail_node, sub_graph, neg_sub_graph, relation_matrix_list, conj_tnorm):
+    device = torch.device('cuda:{}'.format(args.cuda))
     node_pair, reverse_node_pair = (head_node, tail_node), (tail_node, head_node)
     h2t_relation, t2h_relation = sub_graph.ht2r[node_pair], sub_graph.ht2r[reverse_node_pair]
     h2t_negation, t2h_negation = neg_sub_graph.ht2r[node_pair], neg_sub_graph.ht2r[reverse_node_pair]
     transit_matrix_list = []
     for r in h2t_relation:
-        transit_matrix_list.append(relation_matrix_list[r])
+        transit_matrix_list.append(relation_matrix_list[r].to(device))
     for r in t2h_relation:
-        transit_matrix_list.append(relation_matrix_list[r].transpose(-2, -1))
+        transit_matrix_list.append(relation_matrix_list[r].transpose(-2, -1).to(device))
     for r in h2t_negation:
-        transit_matrix_list.append(1 - relation_matrix_list[r].to_dense())
+        transit_matrix_list.append(1 - relation_matrix_list[r].to_dense().to(device))
     for r in t2h_negation:
-        transit_matrix_list.append(1 - relation_matrix_list[r].transpose(-2, -1).to_dense())
+        transit_matrix_list.append(1 - relation_matrix_list[r].transpose(-2, -1).to_dense().to(device))
     if conj_tnorm == 'product':
         all_prob_matrix = transit_matrix_list[0]
         for i in range(1, len(transit_matrix_list)):
@@ -285,7 +287,7 @@ def solve_EFO1(DNF_formula: DisjunctiveFormula, relation_matrix, conjunctive_tno
 
 @torch.no_grad()
 def compute_single_evaluation(fof, batch_ans_tensor, n_entity):
-    k = 'f'
+    k = 'f1'
     metrics = defaultdict(float)
     argsort = torch.argsort(batch_ans_tensor, dim=1, descending=True)
     ranking = argsort.clone().to(torch.float).to(cuda_device)
@@ -293,8 +295,10 @@ def compute_single_evaluation(fof, batch_ans_tensor, n_entity):
                                repeat(argsort.shape[0], 1).to(cuda_device))
     for i in range(batch_ans_tensor.shape[0]):
         # ranking = ranking.scatter_(0, argsort, torch.arange(n_entity).to(torch.float))
-        hard_ans = fof.hard_answer_list[i][k]
-        easy_ans = fof.easy_answer_list[i][k]
+        # hard_ans = fof.hard_answer_list[i][k]
+        # easy_ans = fof.easy_answer_list[i][k]
+        hard_ans = fof.hard_answer_list[0][k]
+        easy_ans = fof.hard_answer_list[0][k]
         num_hard = len(hard_ans)
         num_easy = len(easy_ans)
         real_ans_num = num_easy + num_hard
@@ -333,6 +337,55 @@ def compute_single_evaluation(fof, batch_ans_tensor, n_entity):
     metrics['num_queries'] += batch_ans_tensor.shape[0]
     return metrics
 
+@torch.no_grad()
+def compute_evaluation_scores_origin(fof, batch_entity_rankings, metric):
+    device = 'cpu'
+    if 'f' in fof.hard_answer_list[0]:
+        k = 'f'
+    else:
+        k = 'f1'
+    for i, ranking in enumerate(torch.split(batch_entity_rankings, 1)):
+        ranking = ranking.squeeze()
+        if fof.hard_answer_list[i]:
+            # [1, num_entities]
+            hard_answers = torch.tensor(fof.hard_answer_list[i][k],
+                                        device=device).squeeze()
+            hard_answer_rank = ranking[hard_answers]
+
+            # remove better easy answers from its rankings
+            if fof.easy_answer_list[i][k]:
+                easy_answers = torch.tensor(fof.easy_answer_list[i][k],
+                                            device=device).squeeze()
+                easy_answer_rank = ranking[easy_answers].view(-1, 1)
+
+                num_skipped_answers = torch.sum(
+                    hard_answer_rank > easy_answer_rank, dim=0)
+                pure_hard_ans_rank = hard_answer_rank - num_skipped_answers
+
+            else:
+                pure_hard_ans_rank = hard_answer_rank.squeeze()
+
+        else:
+            pure_hard_ans_rank = ranking[
+                torch.tensor(fof.easy_answer_list[i][k], device=device)]
+        # remove better hard answers from its ranking
+        _reference_hard_ans_rank = pure_hard_ans_rank.reshape(-1, 1)
+        num_skipped_answers = torch.sum(
+            pure_hard_ans_rank > _reference_hard_ans_rank, dim=0
+        )
+        pure_hard_ans_rank -= num_skipped_answers.reshape(
+            pure_hard_ans_rank.shape)
+
+        rr = (1 / (1+pure_hard_ans_rank)).detach().cpu().float().numpy()
+        hit1 = (pure_hard_ans_rank < 1).detach().cpu().float().numpy()
+        hit3 = (pure_hard_ans_rank < 3).detach().cpu().float().numpy()
+        hit10 = (pure_hard_ans_rank < 10).detach().cpu().float().numpy()
+        metric['mrr'].append(rr.mean())
+        metric['hit1'].append(hit1.mean())
+        metric['hit3'].append(hit3.mean())
+        metric['hit10'].append(hit10.mean())
+    return metric
+
 
 if __name__ == "__main__":
     args = parser.parse_args()
@@ -344,31 +397,34 @@ if __name__ == "__main__":
         cuda_device = torch.device('cpu')
     else:
         cuda_device = torch.device('cuda:{}'.format(args.cuda))
-    for i in range(len(relation_matrix_list)):
+    for i in range(min(400,len(relation_matrix_list))):
         relation_matrix_list[i] = relation_matrix_list[i].to(dtype=torch.float16).to(cuda_device)
     if args.data_type == 'BetaE':
-        formula_path = osp.join(args.data_folder, f'{args.mode}-qaa.json')
+        formula_path = osp.join(args.data_folder, f'betae-{args.mode}-qaa.json')
     elif args.data_type == 'EFO1':
-        formula_path = osp.join(args.data_folder, f'{args.mode}_real_EFO1_qaa.json')
+        formula_path = osp.join(args.data_folder, f'real_efo1-{args.mode}-qaa.json')
     elif args.data_type == 'EFO1_l':
         formula_path = osp.join(args.data_folder, f'{args.mode}_1000_real_EFO1_qaa.json')
+    elif args.data_type == 'EFO1_ex':
+        formula_path = osp.join(args.data_folder, f'{args.mode}_type0013_EFO1ex_qaa.json')
     else:
         raise NotImplementedError
     test_dataloader = QueryAnsweringSeqDataLoader_v2(
         formula_path,
-        # size_limit=args.batch_size * 1,
-        target_lstr=args.formula,
+        size_limit=100,
+        # target_lstr=args.formula,
         batch_size=args.batch_size,
         shuffle=False,
         num_workers=0)
     writer = Writer(case_name=args.ckpt, config=args, log_path='results')
     fof_list = test_dataloader.get_fof_list_no_shuffle()
     t = tqdm.tqdm(enumerate(fof_list), total=len(fof_list))
-    all_metrics = defaultdict(dict)
+    all_metrics =  defaultdict(lambda: defaultdict(list))
     # all_answers, now_formula_index = {}, {}
     # for lstr in test_dataloader.lstr_qaa:
     # all_answers[lstr] = torch.zeros((len(test_dataloader.lstr_qaa[lstr]), n_entity))
     # now_formula_index[lstr] = 0
+    begin_time = time.time()
     for ifof, fof in t:
         torch.cuda.empty_cache()
         batch_ans_list, metric = [], {}
@@ -379,16 +435,22 @@ if __name__ == "__main__":
         # all_answers[fof.lstr][now_formula_index[fof.lstr]: now_formula_index[fof.lstr] + batch_ans_tensor.shape[0], :] \
         # = batch_ans_tensor
         # now_formula_index[fof.lstr] += batch_ans_tensor.shape[0]
-        batch_score = compute_single_evaluation(fof, batch_ans_tensor, n_entity)
-        for metric in batch_score:
-            if metric not in all_metrics[fof.lstr]:
-                all_metrics[fof.lstr][metric] = 0
-            all_metrics[fof.lstr][metric] += batch_score[metric]
-        del batch_score, batch_ans_tensor
-    for full_formula in all_metrics.keys():
-        for log_metric in all_metrics[full_formula].keys():
-            if log_metric != 'num_queries':
-                all_metrics[full_formula][log_metric] /= all_metrics[full_formula]['num_queries']
+        ranked_entity_ids = torch.argsort(batch_ans_tensor, dim=-1, descending=True)
+            # entity_rankings[entity_id] = {rankings} of the entity
+        entity_rankings = torch.argsort(ranked_entity_ids, dim=-1, descending=False)
+        compute_evaluation_scores_origin(fof, entity_rankings, all_metrics[fof.lstr])
+        # batch_score = compute_single_evaluation(fof, batch_ans_tensor, n_entity)
+        sum_metric = defaultdict(dict)
+        for lstr in all_metrics:
+                for score_name in all_metrics[lstr]:
+                    sum_metric[lstr][score_name] = float(
+                        np.mean(all_metrics[lstr][score_name]))
+                    sum_metric[lstr]['num_queries'] = len(all_metrics[lstr]['mrr'])
+
+        # del batch_score, batch_ans_tensor
+    end_time = time.time()
+    elapsed_time = end_time - begin_time
+    print(f"Elapsed time: {elapsed_time} seconds")
     print(all_metrics)
     # writer.save_torch(all_answers, 'all_answer_tensor.ckpt')
     writer.save_pickle(all_metrics, f"all_logging_{args.mode}_0.pickle")
