@@ -1,117 +1,180 @@
-# Rethinking Complex Queries on Knowledge Graphs with Neural Link Predictors
+# NEURAL LOGICAL INDEX FOR FAST KNOWLEDGE GRAPH COMPLEX QUERY ANSWERING
 
-This repository is for implementation for the paper "Rethinking Complex Queries on Knowledge Graphs with Neural Link Predictors".
-
+This repository is for implementation for the paper "NEURAL LOGICAL INDEX FOR FAST KNOWLEDGE GRAPH COMPLEX QUERY ANSWERING".
 
 
 ## 1 Preparation
 
-### 1.1 Data Preparation
-Please download the data from [here](https://drive.google.com/drive/folders/17bPr6_ESqh5D0LgWNgpE4mY8gpg2iC5o?usp=sharing), 
-the data of three knowledge graphs can be downloaded separately and put it in the `data` folder.
+### 1.1 Environment
 
-A example data folder should look like this:
+We have utilized a CSP solver provided in the python-constraint package, please install it by:
 ```
-data/FB15k-237-EFO1
+pip install python-constraint
+```
+
+We have also utilized the pytorch-geometric and networkx package, please install it by:
+```
+conda install pyg -c pyg
+conda install networkx
+```
+
+
+### 1.2 Benchmark and data
+
+We use three benchmark including  BetaE, real EFO1, and smore. We convert the used data into the uniform format, which can be found here (https://drive.google.com/drive/folders/19Ps4yMv1QIvzkfihTReWO5VPuMzw8CaU?usp=share_link).  The original date can be found in following link.
+Then, after unzipping the query data. an example data folder should look like this:
+```
+data/FB15k-237/
   - kgindex.json
   - train_kg.tsv
   - valid_kg.tsv
   - test_kg.tsv
-  - train_qaa.json
-  - valid_type0000_real_EFO1_qaa.json
-  - valid_...
-  - valid_type0000_real_EFO1_qaa.json
-  - test_...
-```
-We note that there is only one file for training but multiple files for testing. 
-
-Moreover, the four csv files containing the formulas used in training and testing should be directly put into the `data` folder:
-```
-data/FIT_finetune1p3in.csv
-  - DNF_evaluate_EFO1.csv
-  - FIT_quick_evaluate.csv
-  - DNF_evaluate_c.csv
+  - betae-test-qaa.json 
+  - real_efo1-test-qaa.json
 ```
 
-The data of formula type0000-type0013 are inherited from the original BetaE dataset and converted 
-to the format that can be used in our experiment, type0014-type0023 are the ten new formulas sampled by ourself.
+#### 1.2.1 Tree Form Queries: BetaE BENCHMARK
+
+(https://github.com/snap-stanford/KGReasoning)
+
+#### 1.2.2 GENERAL EFO1 Queries: Real EFO1 BENCHMARK
+(https://github.com/HKUST-KnowComp/FIT)
+
+#### 1.2.3 LARGE SCALE TREE-FORM QUERIES: SMORE  BENCHMARK
+
+(https://github.com/google-research/smore)
+
+### 1.2 Checkpoint Preparation
+
+To reproduce the experiment in the paper, we have provided the checkpoint for each model foreach knowledge graph, we
+offer the checkpoint for six representative model (BetaE, LogicE, ConE, CQD, LMPNN, FIT), which can be downloaded from [here](https://drive.google.com/drive/folders/13S3wpcsZ9t02aOgA11Qd8lvO0JGGENZ2?usp=sharing),
 
 
-### 1.2 Finetuning the neurla link preictor
+It should be unzipped and put in the `ckpt` folder.
 
-To train the model, first download checkpoint of pretrained neural link predictor 'pretrain_cqd.zip' from [here](https://drive.google.com/drive/folders/17bPr6_ESqh5D0LgWNgpE4mY8gpg2iC5o?usp=sharing).
-
-Unzip the file, the folder `pretrain/cqd` should look like this:
+An example of the `ckpt` sub folder, which includes the model trained on the knowledge graph ``FB15k-237'' should look like this:
 ```
-pretrain/cqd/FB15k-237.pt
-  - FB15k.pt
-  - NELL.pt
-```
-
-Then you can finetune these models by running the following code, taking FB15k-237 as an example:
-
-```
-python QG_FIT.py --config config/real_EFO1/FIT_FB15k-237_EFO1.yaml
-```
-
-
-
-## 2. Reproduce the result of the paper.
-
-### 2.1 Evaluation
-
-When comes to the evaluation, you need to use the fine-tuned neural link predictor get in the first step, 
-or you can download the fine-tuned model 'pretrain_FIT.zip' from [here](https://drive.google.com/drive/folders/17bPr6_ESqh5D0LgWNgpE4mY8gpg2iC5o?usp=sharing).
-After downloading or finetuning, move the checkpoint into `pretrain/FIT` folder, the folder should look like this:
-```
-pretrain/FIT/FB15k-237/5000.ckpt
-  - /FB15k/...
-  - /NELL/...
-```
-If you fineutune the neural link predictor yourself, you should also put the checkpoint in the corresponding folder.
-(Manually assign the path of the checkpoint in the config file for testing is also OK, in 'load'/'checkpoint_path' and 'load'/'step')
-
-Then you can run the following code, taking FB15k-237 as an example:
-```
-python QG_FIT.py --config config/test_EFO1/FIT_FB15k-237_EFO1.yaml
+ckpt/FB15k-237
+  - BetaE_full/checkpoint
+  - LogicE_full/450000.ckpt
+  - ConE_full/300000.ckpt
+  - CQD/FB15k-237-model-rank-1000-epoch-100-1602508358.pt
+  - LMPNN/lmpnn-FB15k-237.ckpt
+  - FIT/torch_0.005_0.001.ckpt
 ```
 
+where each sub folder is the checkpoint for each model, and the name of the sub folder is the name of the model.
 
-We note that the matrix can be directly created by the finetuned neural link predictor, but it will take a long time 
-when it is created at the first time, then it will be saved in the `sparse` folder.
+We also provide the backbone models ComplEx and ComplEx with hyper network in the link (https://drive.google.com/drive/folders/1xVd-PihAbwi4RE9rmkMGkHtgQLssJZE2?usp=share_link).
 
-An example of the `sparse` sub folder should look like this:
-```
-sparse/FB15k-237
-  - finetune_1p3in.ckpt
-```
+## 3. Reproduce the result of the paper.
 
+### 3.1 NLI
+We implement NLI using LMPNN and ComplEx as the backbone models. We also present options to cache the scaling values and parallelize the entire search process.
 
-
-### 2.2 Ablation Study
-If you want to reproduce the ablation study of the influence of hyperparameter, you can make some adjustment as the following.
-
-For different max enumeration:
-```
-python QG_FIT.py --config config/test_EFO1/FIT_FB15k-237_m5.yaml
-python QG_FIT.py --config config/test_EFO1/FIT_FB15k-237_m15.yaml
+To reproduce our method on the BetaE benchmark, please run the following command:
+```angular2html
+python solve_EFO1_effcient.py --batch_size 64 --data_folder data/KG/FB15K-237 --cache True --data_type BetaE --num_domain 2000 --num_candidate 2000 
 ```
 
-For different epsilon, delta:
+To reproduce our method on Real EFO1 benchmark, please run the following command:
+```angular2html
+python solve_EFO1_effcient.py --batch_size 8 --data_folder data/KG/FB15K-237 --cache True --data_type BetaE --num_domain 2000 --num_candidate 2000 
 ```
-python QG_FIT.py --config config/test_EFO1/FIT_FB15k-237_EFO1_eps01.yaml
-python QG_FIT.py --config config/test_EFO1/FIT_FB15k-237_EFO1_thres01.yaml
-python QG_FIT.py --config config/test_EFO1/FIT_FB15k-237_EFO1_thres02.yaml
+
+### 3.1 Query embedding method
+For query embedding method, including BetaE, LogicE, ConE, please run the following command:
+
+```angular2html
+python QG_EFOX.py --config config/LogicE_FB15k-237_EFOX.yaml
+```
+
+which is an example for LogicE method on FB15k-237 dataset. The config file in the `config` folder is used to specify 
+the model and knowledge graph used in the experiment.
+
+### 3.2 Query graph method: CQD + LMPNN
+
+For LMPNN, note that you need to download the CQD checkpoint as well checkpoint of LMPNN since LMPNN is built upon CQD,
+please run the following command for LMPNN on FB15k-237 dataset:
+
+```angular2html
+python evaluate_lmpnn.py \
+  --task_folder data/FB15k-237-EFOX-final \
+  --checkpoint_path ckpt/FB15k-237/CQD/FB15k-237-model-rank-1000-epoch-100-1602508358.pt \
+  --checkpoint_path_lmpnn ckpt/FB15k-237/LMPNN/lmpnn-FB15K-237.ckpt \
+  --embedding_dim 1000
 ```
 
 
-For different c_norm, it is a bit complicated as new neural link predictor should be finetuned first:
+For LMPNN on FB15k:
+```angular2html
+python evaluate_lmpnn.py \
+  --task_folder data/FB15k-EFOX-final \
+  --checkpoint_path ckpt/FB15k/CQD/FB15k-model-rank-1000-epoch-100-1602520745.pt \
+  --checkpoint_path_lmpnn ckpt/FB15k/LMPNN/lmpnn-FB15K.ckpt \
+  --hidden_dim 8192 
 ```
-python QG_FIT.py --config config/real_EFO1/FIT_FB15k-237_Godel.yaml
-```
-After assigning the path of the finetuned model in the config file,
-(you can also download the finetune neural link predictor [here](https://drive.google.com/drive/folders/17bPr6_ESqh5D0LgWNgpE4mY8gpg2iC5o?usp=sharing)) you can run the following code:
 
+
+For LMPNN on NELL:
+
+```angular2html
+python3 evaluate_lmpnn.py \
+  --task_folder data/NELL-EFOX-final \
+  --checkpoint_path ckpt/NELL/CQD/NELL-model-rank-1000-epoch-100-1602499096.pt \
+  --checkpoint_path_lmpnn ckpt/NELL/LMPNN/lmpnn-NELL.ckpt \
+  --hidden_dim 8192 \
+  --temp 0.1 
 ```
-python QG_FIT.py --config config/test_EFO1/FIT_FB15k-237_Godel.yaml
+
+For CQD on FB15k-237:
+```angular2html
+python evaluate_lmpnn.py \
+  --task_folder data/FB15k-237-EFOX-final \
+  --reasoner gradient \
+  --checkpoint_path ckpt/FB15k-237/CQD/FB15k-237-model-rank-1000-epoch-100-1602508358.pt 
 ```
+
+For CQD on FB15k:
+
+```angular2html
+python evaluate_lmpnn.py \
+  --task_folder data/FB15k-EFOX-final \
+  --reasoner gradient \
+  --checkpoint_path ckpt/FB15k/CQD/FB15k-model-rank-1000-epoch-100-1602520745.pt \
+  --hidden_dim 8192 
+```
+
+For CQD on NELL:
+
+```angular2html
+python3 evaluate_lmpnn.py \
+  --task_folder data/NELL-EFOX-final \
+  --reasoner gradient \
+  --checkpoint_path ckpt/NELL/CQD/NELL-model-rank-1000-epoch-100-1602499096.pt \
+  --hidden_dim 8192 
+```
+### 3.3 Query graph method: FIT
+
+For FIT, please run the following command to run the expriment on FB15k-237: 
+
+```angular2html
+python solve_EFOX.py 
+```
+ 
+If you want to try to use FIT on KB15k or NELL, please run the following command:
+
+```angular2html
+python solve_EFOX.py  --ckpt ckpt/FB15k/FIT/torch_0.005_0.001.ckpt --data_folder data/FB15k-EFOX-final
+```
+
+```angular2html
+python solve_EFOX.py  --ckpt ckpt/NELL/FIT/torch_0.0002_0.001.ckpt --data_folder data/NELL-EFOX-final
+```
+
+
+We note it may encounter out-of-memory error when running the FIT model on KB15k and NELL as mentioned in the paper, 
+which indicates that FIT face the challenge of scalability.
+
+
+
