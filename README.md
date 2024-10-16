@@ -21,8 +21,7 @@ conda install networkx
 
 ### 1.2 Benchmark and data
 
-We use three benchmark including  BetaE, real EFO1, and smore. We convert the used data into the uniform format, which can be found here (https://drive.google.com/drive/folders/19Ps4yMv1QIvzkfihTReWO5VPuMzw8CaU?usp=share_link).  The original date can be found in following link.
-Then, after unzipping the query data. an example data folder should look like this:
+We use three benchmark including  BetaE, real EFO1, and smore. We convert the used data into the uniform format, which can be found here (https://drive.google.com/drive/folders/19Ps4yMv1QIvzkfihTReWO5VPuMzw8CaU?usp=share_link). Then, after unzipping the query data. an example data folder should look like this:
 ```
 data/FB15k-237/
   - kgindex.json
@@ -32,7 +31,7 @@ data/FB15k-237/
   - betae-test-qaa.json 
   - real_efo1-test-qaa.json
 ```
-
+The original date can be found in following link.
 #### 1.2.1 Tree Form Queries: BetaE BENCHMARK
 
 (https://github.com/snap-stanford/KGReasoning)
