@@ -3,7 +3,7 @@ seed: 0
 cuda: 0
 data:
   data_prefix: EFO1
-  data_folder: data/FB15k-237-EFO1ex
+  data_folder: data/KG/FB15K-237
   cpu: 10
 load:
   load_model: True
@@ -31,7 +31,7 @@ train:
   freeze_formula_file: 'data/FB15k-237-betae/freeze_formulas_dumps.csv'
   use_distance: False   #  one of [False, root, leaf]
 evaluate:  # only used when valid/test in action
-  batch_size: 250
+  batch_size: 8
   print: true
   interested_normal_forms:
     - 'DNF'

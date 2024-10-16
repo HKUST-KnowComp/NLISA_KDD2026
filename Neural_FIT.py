@@ -8,7 +8,7 @@ from torch import nn
 from src.structure.knowledge_graph import KnowledgeGraph, kg_remove_node
 from src.structure.knowledge_graph_index import KGIndex
 from Symbloic_FIT import find_leaf_node, find_enumerate_node, solve_EFO1_new
-from data_preparation.compute_score import compute_batch_score_complex
+from compute_score import compute_batch_score_complex
 
 
 class Kge_finetune(nn.Module):

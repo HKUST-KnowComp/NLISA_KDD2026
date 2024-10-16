@@ -30,15 +30,15 @@ torch.autograd.set_detect_anomaly(True)
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--sleep", type=int, default=0)
-parser.add_argument("--ckpt", type=str, default='pretrain/matrix/new_0_474_matrix_0.0002_0.001.ckpt')
+parser.add_argument("--ckpt", type=str, default='ckpt/FB15k/FIT/torch_0.005_0.001.ckpt')
 parser.add_argument("--batch_size", type=int, default=1)
-parser.add_argument("--cuda", type=int, default=0)
-parser.add_argument("--data_folder", type=str, default='data/KG/FB15K-237')
+parser.add_argument("--cuda", type=int, default=1)
+parser.add_argument("--data_folder", type=str, default='data/KG/FB15K')
 parser.add_argument("--mode", type=str, default='test', choices=['valid', 'test'])
 parser.add_argument("--e_norm", type=str, default='Godel', choices=['Godel', 'product'])
 parser.add_argument("--c_norm", type=str, default='product', choices=['Godel', 'product'])
 parser.add_argument("--max", type=int, default=10)
-parser.add_argument("--data_type", type=str, default='BetaE', choices=['BetaE', 'EFO1', 'EFO1_l', 'EFO1_ex'])
+parser.add_argument("--data_type", type=str, default='EFO1', choices=['BetaE', 'EFO1', 'EFO1_l', 'EFO1_ex'])
 parser.add_argument("--formula", type=list, default=['((r1(s1,e1))&(r3(e1,f)))|((r2(s2,e1))&(r3(e1,f)))'])
 negation_list = ['(r1(s1,f))&(!(r2(s2,f)))', '((r1(s1,f))&(r2(s2,f)))&(!(r3(s3,f)))',
                  '((r1(s1,e1))&(!(r2(s2,e1))))&(r3(e1,f))', '((r1(s1,e1))&(r2(e1,f)))&(!(r3(s2,f)))',
@@ -412,6 +412,7 @@ if __name__ == "__main__":
     test_dataloader = QueryAnsweringSeqDataLoader_v2(
         formula_path,
         size_limit=100,
+        # target_lstr= '(r1(s1,e1))&((r2(s2,e2))&((r3(e1,f))&((r4(e1,f))&((r5(e1,e2))&(r6(e2,f))))))',
         # target_lstr=args.formula,
         batch_size=args.batch_size,
         shuffle=False,

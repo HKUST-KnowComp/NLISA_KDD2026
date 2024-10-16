@@ -36,7 +36,7 @@ parser.add_argument("--device", type=str, default="cuda:0")
 parser.add_argument("--output_dir", type=str, default='log')
 
 # input task folder, defines knowledge graph, index, and formulas
-parser.add_argument("--task_folder", type=str, default='data/FB15k-237-EFOX-final')
+parser.add_argument("--task_folder", type=str, default='data/KG/FB15K-237')
 parser.add_argument("--train_queries",action='append')
 parser.add_argument("--eval_queries", default="DNF_EFO2_23_4123166.csv",  action='append')
 parser.add_argument("--batch_size", type=int, default=1024, help="batch size for training")
@@ -60,7 +60,7 @@ parser.add_argument("--noisy_sample_size", type=int, default=128)
 parser.add_argument("--temp", type=float, default=0.05)
 
 # reasoning machine
-parser.add_argument("--reasoner", type=str, default='lmpnn', choices=['lmpnn', 'gradient', 'beam'])
+parser.add_argument("--reasoner", type=str, default='beam', choices=['lmpnn', 'gradient', 'beam'])
 parser.add_argument("--tnorm", type=str, default='product', choices=['product', 'godel'])
 
 # reasoner = gradient
