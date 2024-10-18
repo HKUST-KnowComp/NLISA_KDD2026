@@ -21,7 +21,8 @@ conda install networkx
 
 ### 1.2 Benchmark and data
 
-We use three benchmark including  BetaE, real EFO1, and smore. We convert the used data into the uniform format, which can be found here (https://drive.google.com/drive/folders/19Ps4yMv1QIvzkfihTReWO5VPuMzw8CaU?usp=share_link). Then, after unzipping the query data. an example data folder should look like this:
+We use three benchmark including  Tree Form Queries: BetaE BENCHMARK (https://github.com/snap-stanford/KGReasoning), GENERAL EFO1 Queries: Real EFO1 BENCHMARK
+(https://github.com/HKUST-KnowComp/FIT), and LARGE SCALE TREE-FORM QUERIES: SMORE  BENCHMARK (https://github.com/google-research/smore). We convert the aforementioned benchmarks, including knowledge graphs and queries, into a uniform format, which can be accessed (https://drive.google.com/drive/folders/19Ps4yMv1QIvzkfihTReWO5VPuMzw8CaU?usp=share_link). Then, after unzipping the query data. an example data folder should look like this:
 ```
 data/FB15k-237/
   - kgindex.json
@@ -31,21 +32,14 @@ data/FB15k-237/
   - betae-test-qaa.json 
   - real_efo1-test-qaa.json
 ```
-The original date can be found in following link.
-#### 1.2.1 Tree Form Queries: BetaE BENCHMARK
+In this structure, betae-test-qaa.json corresponds to the BetaE benchmarks, while real_efo1-test-qaa.json pertains to the Real EFO1 benchmark. Notably, the betae-test-qaa.json file in the FB400K folder represents the SMORE benchmark, as its queries are structured in a tree form similar to those in the BetaE benchmark.
 
-(https://github.com/snap-stanford/KGReasoning)
-
-#### 1.2.2 GENERAL EFO1 Queries: Real EFO1 BENCHMARK
-(https://github.com/HKUST-KnowComp/FIT)
-
-#### 1.2.3 LARGE SCALE TREE-FORM QUERIES: SMORE  BENCHMARK
-
-(https://github.com/google-research/smore)
 
 ### 1.2 Checkpoint Preparation
 
-To reproduce the experiment in the paper, we have provided the checkpoint for each model foreach knowledge graph, we
+#### 1.2 Baselines
+
+To reproduce the results of basslines in the paper, we have provided the checkpoint for each model foreach knowledge graph, we
 offer the checkpoint for six representative model (BetaE, LogicE, ConE, CQD, LMPNN, FIT), which can be downloaded from [here](https://drive.google.com/drive/folders/13S3wpcsZ9t02aOgA11Qd8lvO0JGGENZ2?usp=sharing),
 
 
@@ -64,8 +58,22 @@ ckpt/FB15k-237
 
 where each sub folder is the checkpoint for each model, and the name of the sub folder is the name of the model.
 
-We also provide the backbone models ComplEx and ComplEx with hyper network in the link (https://drive.google.com/drive/folders/1xVd-PihAbwi4RE9rmkMGkHtgQLssJZE2?usp=share_link).
+#### 1.2 NLI
 
+The backbone models involves query embedding menthod and knowledge graph embedding with hyper network that address relation tail prediction. offer our used checkpoint can be found here (https://drive.google.com/drive/folders/1xVd-PihAbwi4RE9rmkMGkHtgQLssJZE2?usp=share_link). It should be unzipped and put in the `pretrain` folder. An example of the `pretrain` sub folder  trained on the knowledge graph ``FB15k-237'' should look like this:
+```
+pretrain/FB15K-237
+  - cache_ada.pt
+  - FB15K-237_best_valid.model
+  - lmpnn-FB15K-237.ckpt
+```
+lmpnn-FB15K-237.ckpt refer to  LMPNN and FB15K-237_best_valid.model refers to knowledge graph embedding with hyper network. cache_ada.pt is the cached adapatived values.
+
+In this structure:
+
+lmpnn-FB15K-237.ckpt refers to the LMPNN model.
+FB15K-237_best_valid.model corresponds to the knowledge graph embedding with a hypernetwork.
+cache_ada.pt contains the cached adaptive values.
 ## 3. Reproduce the result of the paper.
 
 ### 3.1 NLI
