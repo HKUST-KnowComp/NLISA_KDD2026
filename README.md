@@ -39,7 +39,7 @@ In this structure, betae-test-qaa.json corresponds to the BetaE benchmarks, whil
 
 #### 1.2 Baselines
 
-To reproduce the results of basslines in the paper, we have provided the checkpoint for each model foreach knowledge graph, we
+To reproduce the results of baselines in the paper, we have provided the checkpoint for each model foreach knowledge graph, we
 offer the checkpoint for six representative model (BetaE, LogicE, ConE, CQD, LMPNN, FIT), which can be downloaded from [here](https://drive.google.com/drive/folders/13S3wpcsZ9t02aOgA11Qd8lvO0JGGENZ2?usp=sharing),
 
 
@@ -60,7 +60,7 @@ where each sub folder is the checkpoint for each model, and the name of the sub 
 
 #### 1.2 NLI
 
-The backbone models involves query embedding menthod and knowledge graph embedding with hyper network that address relation tail prediction. offer our used checkpoint can be found here (https://drive.google.com/drive/folders/1xVd-PihAbwi4RE9rmkMGkHtgQLssJZE2?usp=share_link). It should be unzipped and put in the `pretrain` folder. An example of the `pretrain` sub folder  trained on the knowledge graph ``FB15k-237'' should look like this:
+The backbone models involves query embedding method and knowledge graph embedding with hyper network that address relation tail prediction. offer our used checkpoint can be found here (https://drive.google.com/drive/folders/1xVd-PihAbwi4RE9rmkMGkHtgQLssJZE2?usp=share_link). It should be unzipped and put in the `pretrain` folder. An example of the `pretrain` sub folder  trained on the knowledge graph ``FB15k-237'' should look like this:
 ```
 pretrain/FB15K-237
   - cache_ada.pt
