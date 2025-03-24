@@ -35,13 +35,11 @@ from src.utils.class_util import Writer
 from src.utils.data_util import RaggedBatch
 from train_lmpnn import compute_evaluation_scores
 
-# torch.autograd.set_detect_anomaly(True)
-
 parser = argparse.ArgumentParser()
 parser.add_argument("--sleep", type=int, default=0)
 parser.add_argument("--batch_size", type=int, default=32)
 parser.add_argument("--device", type=str, default='cuda:0')
-parser.add_argument("--data_folder", type=str, default='/home/wzfei/code/KGRRlib/data/KG/FB15K')
+parser.add_argument("--data_folder", type=str, default='data/KG/FB15K')
 parser.add_argument("--mode", type=str, default='test', choices=['valid', 'test'])
 parser.add_argument("--e_norm", type=str, default='Godel', choices=['Godel', 'product'])
 parser.add_argument("--c_norm", type=str, default='product', choices=['Godel', 'product'])
@@ -49,23 +47,21 @@ parser.add_argument("--cache",  default=True)
 parser.add_argument("--num_domain", type=int, default=2000)
 parser.add_argument("--num_candidate", type=int, default=2000)
 parser.add_argument("--data_type", type=str, default='BetaE', choices=['BetaE', 'EFO1', 'EFO1_l', 'EFO1_ex'])
-# parser.add_argument("--formula", type=list, default=['((((r1(s1,e1))&(r2(e1,e2)))&(r3(s2,e2)))&(r4(e2,f1)))', '(((r1(s1,e1))&(r2(e1,e2)))&(r3(e2,f1)))', '(((r1(s1,e1))&(r2(e1,f1)))&(r3(s2,f1)))', '((r1(s1,e1))&(r2(e1,f1)))', '(((((r1(s1,e1))&(r2(e1,e2)))&(r3(e2,e3)))&(r4(e3,f1)))&(r5(s2,f1)))', '((((r1(s1,e1))&(r2(e1,f1)))&(r3(s2,f1)))&(r4(s3,f1)))', '((r1(s1,f1))&(r2(s2,f1)))', '((((r1(s1,e1))&(r2(e1,e2)))&(r3(e2,f1)))&(r4(s2,f1)))', '(((r1(s1,e1))&(r2(s2,e1)))&(r3(e1,f1)))', '((r1(s1,f1))&((r2(s2,e1))&(r3(e1,f1))))', '((((r1(s1,e1))&(r2(e1,f1)))&(r3(s2,f1)))&((r4(s3,e2))&(r5(e2,f1))))', '(((((r1(s1,e1))&(r2(s2,e1)))&(r3(e1,e2)))&(r4(e2,f1)))&(r5(s3,f1)))', '(((((r1(s1,e1))&(r2(e1,e2)))&(r3(e2,e3)))&(r4(s2,e3)))&(r5(e3,f1)))', '((((r1(s1,e1))&(r2(e1,e2)))&(r3(e2,e3)))&(r4(e3,f1)))', '(((r1(s1,e1))&(r2(e1,f1)))&((r3(s2,e2))&(r4(e2,f1))))', '(r1(s1,f1))', '((((r1(s1,e1))&(r2(s2,e1)))&(r3(e1,f1)))&((r4(s3,e2))&(r5(e2,f1))))', '((((((r1(s1,e1))&(r2(e1,e2)))&(r3(e2,e3)))&(r4(s2,e3)))&(r5(s3,e3)))&(r6(e3,f1)))', '((((r1(s1,e1))&(r2(s2,e1)))&(r3(e1,f1)))&(r4(s3,f1)))', '(((((r1(s1,e1))&(r2(s2,e1)))&(r3(s3,e1)))&(r4(e1,f1)))&((r5(s4,e2))&(r6(e2,f1))))', '(((r1(s1,f1))&(r2(s2,f1)))&((r3(s3,e1))&(r4(e1,f1))))', '(((((r1(s1,e1))&(r2(e1,e2)))&(r3(s2,e2)))&(r4(s3,e2)))&(r5(e2,f1)))', '(((((r1(s1,e1))&(r2(s2,e1)))&(r3(s3,e1)))&(r4(e1,f1)))&(r5(s4,f1)))', '(((r1(s1,f1))&(r2(s2,f1)))&(r3(s3,f1)))', '((((((r1(s1,e1))&(r2(e1,e2)))&(r3(e2,e3)))&(r4(e3,e4)))&(r5(s2,e4)))&(r6(e4,f1)))'])
-# parser.add_argument("--formula", type=list, default=['(r1(s1,f1))','((r1(s1,f1))&(r2(s2,f1)))', '(((r1(s1,f1))&(r2(s2,f1)))&(r3(s3,f1)))', '((((r1(s1,e1))&(r2(e1,f1)))&(r3(s2,f1)))&((r4(s3,e4))&(r5(e4,f1))))', '(((((r1(s1,e1))&(r2(e1,e2)))&(r3(e2,e3)))&(r4(e3,f1)))&(r5(s2,f1)))', '((((r1(s1,e1))&(r2(s2,e1)))&(r3(e1,f1)))&((r4(s3,f1))&(r5(f1,f1))))', '((((((r1(s1,e1))&(r2(e1,e2)))&(r3(e2,e3)))&(r4(e3,e4)))&(r5(s2,e4)))&(r6(e4,f1)))', '((((r1(s1,e1))&(r2(e1,e2)))&(r3(e2,e3)))&(r4(e3,f1)))',  '((((r1(s1,e1))&(r2(e1,e2)))&(r3(e2,f1)))&(r4(s2,f1)))',  '(((r1(s1,e1))&(r2(s2,e1)))&(r3(e1,f1)))', '(((((r1(s1,f1))&(r2(s2,f1)))&(r3(s3,f1)))&(r4(f1,f1)))&((r5(s4,e4))&(r6(e4,f1))))', '((((r1(s1,e1))&(r2(e1,f1)))&(r3(s2,f1)))&(r4(s3,f1)))', '(((r1(s1,e1))&(r2(e1,e2)))&(r3(e2,f1)))', '((((r1(s1,e1))&(r2(s2,e1)))&(r3(e1,f1)))&(r4(s3,f1)))', '((((r1(s1,e1))&(r2(e1,e2)))&(r3(s2,e2)))&(r4(e2,f1)))', '(((r1(s1,e1))&(r2(e1,f1)))&((r3(s2,f1))&(r4(f1,f1))))', '(((((r1(s1,f1))&(r2(s2,f1)))&(r3(s3,f1)))&(r4(f1,f1)))&(r5(s4,f1)))', '(((((r1(s1,e1))&(r2(e1,e2)))&(r3(e2,e3)))&(r4(s2,e3)))&(r5(e3,f1)))', '((r1(s1,f1))&((r2(s2,e2))&(r3(e2,f1))))', '(((((r1(s1,e1))&(r2(e1,e2)))&(r3(s2,e2)))&(r4(s3,e2)))&(r5(e2,f1)))', '((((r1(s1,e1))&(r2(s2,e1)))&(r4(e2,f1)))&(r5(s3,f1)))', '(((r1(s1,e1))&(r2(e1,f1)))&(r3(s2,f1)))', '((r1(s1,e1))&(r2(e1,f1)))', '(((r1(s1,f1))&(r2(s2,f1)))&((r3(s3,e3))&(r4(e3,f1))))',  '((((((r1(s1,e1))&(r2(e1,e3)))&(r3(e3,e3)))&(r4(s2,e3)))&(r5(s3,e3)))&(r6(e3,f1)))']) # "((r1(s1,e1))&(r3(e1,f)))|((r2(s2,e1))&(r3(e1,f)))", "(r1(s1,f))|(r2(s2,f))"
 parser.add_argument("--formula", type=list, default=['(r1(s1,e1))&((r2(s2,e2))&((r3(e1,e2))&((r4(e1,f))&(r5(e2,f)))))', '(r1(s1,e1))&((r2(s2,e2))&((r3(e1,f))&((r4(e1,f))&((r5(e1,e2))&(r6(e2,f))))))'])#'r1(s1,f)', '(r1(s1,e1))&(r2(e1,f))', '(r1(s1,e1))&((r2(e1,e2))&(r3(e2,f)))', '(r1(s1,f))&(r2(s2,f))', '(r1(s1,f))&((r2(s2,f))&(r3(s3,f)))', '(r1(s1,e1))&((r2(s2,e1))&(r3(e1,f)))', '(r1(s1,e1))&((r2(e1,f))&(r3(s2,f)))', '(r1(s1,f))&(!(r2(s2,f)))''(r1(s1,e1))&((!(r2(s2,e1)))&(r3(e1,f)))', '(r1(s1,e1))&((r2(e1,f))&(!(r3(s2,f))))', 'r1(s1,e1)&!r2(e1,f)&r3(s2,f)', '(r1(s1,f))&(!(r2(s2,f)))','((r1(s1,f))&(r2(s2,f)))&(!(r3(s3,f)))', '((r1(s1,e1))&(!(r2(s2,e1))))&(r3(e1,f))', '((r1(s1,e1))&(r2(e1,f)))&(!(r3(s2,f)))',"((r1(s1,e1))&(r3(e1,f)))|((r2(s2,e1))&(r3(e1,f)))", "(r1(s1,f))|(r2(s2,f))"]) # "((r1(s1,e1))&(r3(e1,f)))|((r2(s2,e1))&(r3(e1,f)))", "(r1(s1,f))|(r2(s2,f))"
 negation_list = ['(r1(s1,f))&(!(r2(s2,f)))', '((r1(s1,f))&(r2(s2,f)))&(!(r3(s3,f)))',
                  '((r1(s1,e1))&(!(r2(s2,e1))))&(r3(e1,f))', '((r1(s1,e1))&(r2(e1,f)))&(!(r3(s2,f)))',
                  '((r1(s1,e1))&(!(r2(e1,f))))&(r3(s2,f))']
 m_list = ['((r1(s1,e1))&(r2(e1,f)))&(r3(e1,f))', '((r1(s1,e1))&(r2(e1,f)))&(!(r3(e1,f)))', '(((r1(s1,e1))&(r2(e1,e2)))&(r3(e2,f)))&(r4(e1,e2))', '(((r1(s1,e1))&(r2(e1,e2)))&(r3(e2,f)))&(r4(e2,f))', '(((r1(s1,e1))&(r2(s2,e1)))&(r3(e1,f)))&(r4(e1,f))']
 
-lmpnn_config = {'FB15K-237':{'num_layers':1, 'hidden_dim':4096, 'eps':0.1,'depth_shift':0, 'agg_func':'sum','ckpt':'/home/wzfei/code/KGRRlib/pretrain/FB15K-237/lmpnn-FB15K-237.ckpt' },
-                'FB15K':{'num_layers':1, 'hidden_dim':8192, 'eps':0.1,'depth_shift':0, 'agg_func':'sum','ckpt':'/home/wzfei/code/KGRRlib/pretrain/FB15K/lmpnn-FB15K.ckpt' },
-                'NELL':{'num_layers':1, 'hidden_dim':8192, 'eps':0.1,'depth_shift':0, 'agg_func':'sum','ckpt':'/home/wzfei/code/KGRRlib/pretrain/NELL/lmpnn-NELL.ckpt' }
+lmpnn_config = {'FB15K-237':{'num_layers':1, 'hidden_dim':4096, 'eps':0.1,'depth_shift':0, 'agg_func':'sum','ckpt':'pretrain/FB15K-237/lmpnn-FB15K-237.ckpt' },
+                'FB15K':{'num_layers':1, 'hidden_dim':8192, 'eps':0.1,'depth_shift':0, 'agg_func':'sum','ckpt':'pretrain/FB15K/lmpnn-FB15K.ckpt' },
+                'NELL':{'num_layers':1, 'hidden_dim':8192, 'eps':0.1,'depth_shift':0, 'agg_func':'sum','ckpt':'pretrain/NELL/lmpnn-NELL.ckpt' }
             }
 
-complex_config = {'FB15K-237':{'embedding_dim':1000, 'margin':10, 'scale':1,'p':1, 'ckpt':'/home/wzfei/code/KGRRlib/pretrain/FB15K-237/FB15k-237-model-rank-1000-epoch-100-1602508358.pt', 'ex_ckpt': '/home/wzfei/code/KGRRlib/pretrain/FB15K-237/FB15K-237_best_valid.model'},#'ex_nbp/FB15K-237/FB15K-237_ExComplEX_Rank1000_RegN3_Lmbda0.05/best_valid.model' },
-                'FB15K':{'embedding_dim':1000, 'margin':10, 'scale':1,'p':1, 'ckpt':'/home/wzfei/code/KGRRlib/pretrain/FB15K/FB15k-model-rank-1000-epoch-100-1602520745.pt', 'ex_ckpt': '/home/wzfei/code/KGRRlib/pretrain/FB15K/FB15K_best_valid.model'},#'ex_nbp/FB15K/FB15K_ExComplEX_Rank1000_RegN3_Lmbda0.05/best_valid.model'},
-                'NELL':{'embedding_dim':1000, 'margin':10, 'scale':1,'p':1, 'ckpt':'/home/wzfei/code/KGRRlib/pretrain/NELL/NELL-model-rank-1000-epoch-100-1602499096.pt', 'ex_ckpt': '/home/wzfei/code/KGRRlib/pretrain/NELL/NELL_best_valid.model'},# 'ex_nbp/NELL/NELL_ExComplEX_Rank1000_RegN3_Lmbda0.05/best_valid.model'},
-                'FB400K':{'embedding_dim':400, 'margin':10, 'scale':1,'p':1, 'ckpt':'', 'ex_ckpt': '/home/wzfei/code/KGRRlib/pretrain/FB400K/best_valid-2.model'},
+complex_config = {'FB15K-237':{'embedding_dim':1000, 'margin':10, 'scale':1,'p':1, 'ckpt':'pretrain/FB15K-237/FB15k-237-model-rank-1000-epoch-100-1602508358.pt', 'ex_ckpt': 'pretrain/FB15K-237/FB15K-237_best_valid.model'},#'ex_nbp/FB15K-237/FB15K-237_ExComplEX_Rank1000_RegN3_Lmbda0.05/best_valid.model' },
+                'FB15K':{'embedding_dim':1000, 'margin':10, 'scale':1,'p':1, 'ckpt':'pretrain/FB15K/FB15k-model-rank-1000-epoch-100-1602520745.pt', 'ex_ckpt': 'pretrain/FB15K/FB15K_best_valid.model'},#'ex_nbp/FB15K/FB15K_ExComplEX_Rank1000_RegN3_Lmbda0.05/best_valid.model'},
+                'NELL':{'embedding_dim':1000, 'margin':10, 'scale':1,'p':1, 'ckpt':'pretrain/NELL/NELL-model-rank-1000-epoch-100-1602499096.pt', 'ex_ckpt': 'pretrain/NELL/NELL_best_valid.model'},# 'ex_nbp/NELL/NELL_ExComplEX_Rank1000_RegN3_Lmbda0.05/best_valid.model'},
+                'FB400K':{'embedding_dim':400, 'margin':10, 'scale':1,'p':1, 'ckpt':'', 'ex_ckpt': 'pretrain/FB400K/best_valid-2.model'},
 
             }
 
@@ -334,11 +330,8 @@ def compute_evaluation_scores_origin(fof, batch_entity_rankings, metric):
 if __name__ == "__main__":
     args = parser.parse_args()
     print(args)
-    # torch.set_default_dtype(torch.float16)
-
     if args.data_type == 'BetaE':
         formula_path = osp.join(args.data_folder, f'betae-{args.mode}-qaa.json')
-        # formula_path = osp.join(args.data_folder, "400k_test_query.json")
 
     elif args.data_type == 'EFO1':
         formula_path = osp.join(args.data_folder, f'real_efo1-{args.mode}-qaa.json')
@@ -354,8 +347,6 @@ if __name__ == "__main__":
     train_kg = KnowledgeGraph.create(triple_files=f"{args.data_folder}/train_kg.tsv", kgindex=kgidx)
     test_dataloader = QueryAnsweringSeqDataLoader_v2(
         formula_path,
-        # size_limit=args.batch_size * 1,
-        # target_lstr=args.formula,
         batch_size=args.batch_size,
         shuffle=False,
         num_workers=0)
@@ -396,84 +387,23 @@ if __name__ == "__main__":
     if complex_config[kg]['ex_ckpt']:
         ex_nbp.load_state_dict(torch.load(complex_config[kg]['ex_ckpt'], map_location=args.device))
         ex_nbp.to(ex_nbp.device)
-    # origin_nbp = get_nbp_class('complex')(
-    #         num_entities=kgidx.num_entities,
-    #         num_relations=kgidx.num_relations,
-    #         embedding_dim=complex_config[kg]['embedding_dim'],
-    #         p=complex_config[kg]['p'],
-    #         margin=complex_config[kg]['margin'],
-    #         scale=complex_config[kg]['scale'],
-    #         device=args.device)
-    # if complex_config[kg]['ckpt']:
-    #         print("loading model from", complex_config[kg]['ckpt'])
-    #         origin_nbp.load_state_dict(torch.load(complex_config[kg]['ckpt']), strict=True)
-    # origin_nbp.to(args.device)
     test_dataloader = QueryAnsweringSeqDataLoader_v2(
         formula_path,
-        # size_limit=args.batch_size * 1,
-        # target_lstr=['(r1(s1,e1))&((r2(e1,e2))&(r3(e2,f)))'],
-        # size_limit = 100, 
-        # target_lstr=None,
         batch_size=args.batch_size,
         shuffle=False,
         num_workers=0)
     fof_list = test_dataloader.get_fof_list_no_shuffle()
 
-    # torch.set_default_dtype(torch.float16)
-    # relation_matrix_list = torch.load(args.ckpt)
-    # n_relation, n_entity = len(relation_matrix_list), relation_matrix_list[0].shape[0]
-    # if args.cuda < 0:
-    #     cuda_device = torch.device('cpu')
-    # else:
-    #     cuda_device = torch.device('cuda:{}'.format(args.cuda))
-    # test_dataloader = QueryAnsweringSeqDataLoader_v2(
-    #     formula_path,
-    #     # size_limit=args.batch_size * 1,
-    #     target_lstr=args.formula,
-    #     batch_size=args.batch_size,
-    #     shuffle=False,
-    #     num_workers=0)
-# e    writer = Writer(case_name=args.ckpt, config=args, log_path='results')
-    # fof_list = test_dataloader.get_fof_list_no_shuffle()
     t = tqdm.tqdm(enumerate(fof_list), total=len(fof_list))
     all_metrics =  defaultdict(lambda: defaultdict(list))
-    # all_answers, now_formula_index = {}, {}
-    # for lstr in test_dataloader.lstr_qaa:
-    # all_answers[lstr] = torch.zeros((len(test_dataloader.lstr_qaa[lstr]), n_entity))
     reasoner.cache_adaptive_values(kg, train_kg, ex_nbp, is_cached=True)
-    # configure = read_from_yaml("config/original/ConE_FB15k.yaml")
-    # model_name = 'ConE'
-    # model_params = configure['estimator'][model_name]
-    # model_params['n_entity'], model_params['n_relation'] = train_kg.num_entities, train_kg.num_relations
-    # model_params['negative_sample_size'] = configure['train']['negative_sample_size']
-    # model_params['device'] = args.device
-    # model = ConEstimator(**model_params)
-    # model.to(args.device)
-    # allowed_norm = ['DeMorgan+MultiI', 'DNF+MultiIU']
 
-    # if configure['load']['load_model']:
-    #     checkpoint_path, checkpoint_step = configure['load']['checkpoint_path'], configure['load']['step']
-    #     if checkpoint_step != 0:
-    #         lr_dict, configure['train']['warm_up_steps'] = load_model(checkpoint_step, checkpoint_path, model,
-    #                                                             args.device)
-    #         lr = lr_dict
-    #         init_step = checkpoint_step + 1  # I think there should be + 1 for train is before then save
-    #     else:
-    #         lr, train_config['warm_up_steps'], init_step = load_beta_model(checkpoint_path, model, opt)
-    #         init_step += 1
-    # now_formula_index[lstr] = 0
     begin_time = time.time()
     for ifof, fof in t:
-        # if len(fof.term_grounded_entity_id_dict['s1']) > 1:
-        #     continue
         torch.cuda.empty_cache()
-        # consider_list = ['(((((r1(s1,e1))&(r2(e1,e2)))&(r3(e2,e3)))&(r4(e3,e4)))&(r5(s2,e4)))&(r6(e4,f))']
-        # if fof.formula not in consider_list:
-        #     continue
         reasoner.initialize_with_query(fof)
         
         query_graph = QueryGraph_my(fof)
-        # continue
         batch_ans_list, metric = [], {}
         num_domain, num_candidate = args.num_domain, args.num_candidate
 
@@ -482,14 +412,6 @@ if __name__ == "__main__":
         batch_entity_rankings = query_graph.var_domain['f']['entity2ranking']
 
         with torch.no_grad():
-
-            # QG_instance = QueryGraph(fof.formula_list[0], args.device)
-            # QG_embedding_list = QG_instance.get_whole_graph_embedding(model=model)
-            # if len(QG_embedding_list) == 1:
-               
-            #     all_logit = model.compute_all_entity_logit(QG_embedding_list[0], union=False)
-                # batch_ranked_entity = torch.argsort(all_logit, dim=-1, descending=True)
-                # batch_entity_rankings = torch.argsort(batch_ranked_entity, dim=-1, descending=False)
             reasoner.estimate_variable_embeddings()
             batch_fvar_emb = reasoner.get_ent_emb('f')
             batch_entity_rankings, batch_ranked_entity = reasoner.nbp.get_all_entity_rankings(
@@ -497,22 +419,11 @@ if __name__ == "__main__":
             query_graph.var_assign.update({'f': batch_ranked_entity[:, :num_candidate]})
             query_graph.var_domain['f']['ranking2entity'] = batch_ranked_entity
             query_graph.var_domain['f']['entity2ranking'] = batch_entity_rankings
-        # var_assign = {}
-        # var_assign.update({'f': batch_ranked_entity[:, :num_candidate]})
-
-                # var_assign = {'f': torch.range(0, 14504, dtype= torch.int64, device=reasoner.nbp.device).repeat(10, 1)}
-                # new_var_domain.update({'f':{'entity2ranking':batch_entity_rankings, 'ranking2entity':batch_ranked_entity[:, :num_candidate]}})
         final_ranking = reasoner.solve_EFO1_effcient(ex_nbp, query_graph, num_domain, num_candidate, train_kg, cache = args.cache)
         batch_re_ranked_entity = batch_ranked_entity.clone()
         batch_re_ranked_entity[:, :num_candidate] = final_ranking
         batch_entity_re_rankings = torch.argsort(batch_re_ranked_entity, dim=-1, descending=False)
-        # batch_ans_tensor = torch.stack(batch_ans_list, dim=0)
-        # all_answers[fof.lstr][now_formula_index[fof.lstr]: now_formula_index[fof.lstr] + batch_ans_tensor.shape[0], :] \
-        # = batch_ans_tensor
-        # now_formula_index[fof.lstr] += batch_ans_tensor.shape[0]
-        # batch_score = compute_single_evaluation(fof, batch_entity_rankings, kgidx.num_entities, batch_entity_re_rankings)
         compute_evaluation_scores(fof, batch_entity_rankings, all_metrics[fof.lstr], batch_entity_re_rankings)
-        # compute_evaluation_scores_origin(fof, batch_entity_rankings, all_metrics[fof.lstr])
         sum_metric = defaultdict(dict)
         for lstr in all_metrics:
                 for score_name in all_metrics[lstr]:
@@ -526,5 +437,3 @@ if __name__ == "__main__":
     print(f"Elapsed time: {elapsed_time} seconds")
     print(avg_num(sum_metric, 're_mrr'))
     print(sum_metric)
-    # writer.save_torch(all_answers, 'all_answer_tensor.ckpt')
-    # writer.save_pickle(all_metrics, f"all_logging_{args.mode}_0.pickle")
