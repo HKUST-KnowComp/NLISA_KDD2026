@@ -185,7 +185,7 @@ class Reasoner:
 
     def cache_adaptive_values(self, kg, observed_kg, ex_nbp, is_cached=True):
         if is_cached:
-            self.cache_ada = torch.load(f"/home/wzfei/code/KGRRlib/pretrain/{kg}/cache_ada.pt")
+            self.cache_ada = torch.load(f"pretrain/{kg}/cache_ada.pt")
         else:
             self.cache_ada = torch.zeros(ex_nbp.num_entities, ex_nbp.num_relations)
             from tqdm import trange
