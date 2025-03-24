@@ -381,7 +381,7 @@ def convert_beta_folder_inductive(beta_folder, output_folder):
 
 
 if __name__ == "__main__":
-    beta_folder = "/data/zwanggc/FirstOrderQueryEstimation/data/{}"
+    beta_folder = "FirstOrderQueryEstimation/data/{}"
     output_folder = "./data/{}"
     convert_beta_folder_inductive("data/FB15k-237-EFOX-inductive-raw", "data/FB15k-237-EFOX-inductive-raw")
 
