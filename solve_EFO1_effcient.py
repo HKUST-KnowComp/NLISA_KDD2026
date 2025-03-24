@@ -39,9 +39,9 @@ from train_lmpnn import compute_evaluation_scores
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--sleep", type=int, default=0)
-parser.add_argument("--batch_size", type=int, default=128)
-parser.add_argument("--device", type=str, default='cuda:1')
-parser.add_argument("--data_folder", type=str, default='data/KG/FB15K-237')
+parser.add_argument("--batch_size", type=int, default=32)
+parser.add_argument("--device", type=str, default='cuda:0')
+parser.add_argument("--data_folder", type=str, default='/home/wzfei/code/KGRRlib/data/KG/FB15K')
 parser.add_argument("--mode", type=str, default='test', choices=['valid', 'test'])
 parser.add_argument("--e_norm", type=str, default='Godel', choices=['Godel', 'product'])
 parser.add_argument("--c_norm", type=str, default='product', choices=['Godel', 'product'])
@@ -57,15 +57,15 @@ negation_list = ['(r1(s1,f))&(!(r2(s2,f)))', '((r1(s1,f))&(r2(s2,f)))&(!(r3(s3,f
                  '((r1(s1,e1))&(!(r2(e1,f))))&(r3(s2,f))']
 m_list = ['((r1(s1,e1))&(r2(e1,f)))&(r3(e1,f))', '((r1(s1,e1))&(r2(e1,f)))&(!(r3(e1,f)))', '(((r1(s1,e1))&(r2(e1,e2)))&(r3(e2,f)))&(r4(e1,e2))', '(((r1(s1,e1))&(r2(e1,e2)))&(r3(e2,f)))&(r4(e2,f))', '(((r1(s1,e1))&(r2(s2,e1)))&(r3(e1,f)))&(r4(e1,f))']
 
-lmpnn_config = {'FB15K-237':{'num_layers':1, 'hidden_dim':4096, 'eps':0.1,'depth_shift':0, 'agg_func':'sum','ckpt':'pretrain/FB15K-237/lmpnn-FB15K-237.ckpt' },
-                'FB15K':{'num_layers':1, 'hidden_dim':8192, 'eps':0.1,'depth_shift':0, 'agg_func':'sum','ckpt':'pretrain/FB15K/lmpnn-FB15K.ckpt' },
-                'NELL':{'num_layers':1, 'hidden_dim':8192, 'eps':0.1,'depth_shift':0, 'agg_func':'sum','ckpt':'pretrain/NELL/lmpnn-NELL.ckpt' }
+lmpnn_config = {'FB15K-237':{'num_layers':1, 'hidden_dim':4096, 'eps':0.1,'depth_shift':0, 'agg_func':'sum','ckpt':'/home/wzfei/code/KGRRlib/pretrain/FB15K-237/lmpnn-FB15K-237.ckpt' },
+                'FB15K':{'num_layers':1, 'hidden_dim':8192, 'eps':0.1,'depth_shift':0, 'agg_func':'sum','ckpt':'/home/wzfei/code/KGRRlib/pretrain/FB15K/lmpnn-FB15K.ckpt' },
+                'NELL':{'num_layers':1, 'hidden_dim':8192, 'eps':0.1,'depth_shift':0, 'agg_func':'sum','ckpt':'/home/wzfei/code/KGRRlib/pretrain/NELL/lmpnn-NELL.ckpt' }
             }
 
-complex_config = {'FB15K-237':{'embedding_dim':1000, 'margin':10, 'scale':1,'p':1, 'ckpt':'pretrain/FB15K-237/FB15k-237-model-rank-1000-epoch-100-1602508358.pt', 'ex_ckpt': 'pretrain/FB15K-237/FB15K-237_best_valid.model'},#'ex_nbp/FB15K-237/FB15K-237_ExComplEX_Rank1000_RegN3_Lmbda0.05/best_valid.model' },
-                'FB15K':{'embedding_dim':1000, 'margin':10, 'scale':1,'p':1, 'ckpt':'pretrain/FB15K/FB15k-model-rank-1000-epoch-100-1602520745.pt', 'ex_ckpt': 'pretrain/FB15K/FB15K_best_valid.model'},#'ex_nbp/FB15K/FB15K_ExComplEX_Rank1000_RegN3_Lmbda0.05/best_valid.model'},
-                'NELL':{'embedding_dim':1000, 'margin':10, 'scale':1,'p':1, 'ckpt':'pretrain/NELL/NELL-model-rank-1000-epoch-100-1602499096.pt', 'ex_ckpt': 'pretrain/NELL/NELL_best_valid.model'},# 'ex_nbp/NELL/NELL_ExComplEX_Rank1000_RegN3_Lmbda0.05/best_valid.model'},
-                'FB400K':{'embedding_dim':400, 'margin':10, 'scale':1,'p':1, 'ckpt':'', 'ex_ckpt': 'pretrain/FB400K/best_valid-2.model'},
+complex_config = {'FB15K-237':{'embedding_dim':1000, 'margin':10, 'scale':1,'p':1, 'ckpt':'/home/wzfei/code/KGRRlib/pretrain/FB15K-237/FB15k-237-model-rank-1000-epoch-100-1602508358.pt', 'ex_ckpt': '/home/wzfei/code/KGRRlib/pretrain/FB15K-237/FB15K-237_best_valid.model'},#'ex_nbp/FB15K-237/FB15K-237_ExComplEX_Rank1000_RegN3_Lmbda0.05/best_valid.model' },
+                'FB15K':{'embedding_dim':1000, 'margin':10, 'scale':1,'p':1, 'ckpt':'/home/wzfei/code/KGRRlib/pretrain/FB15K/FB15k-model-rank-1000-epoch-100-1602520745.pt', 'ex_ckpt': '/home/wzfei/code/KGRRlib/pretrain/FB15K/FB15K_best_valid.model'},#'ex_nbp/FB15K/FB15K_ExComplEX_Rank1000_RegN3_Lmbda0.05/best_valid.model'},
+                'NELL':{'embedding_dim':1000, 'margin':10, 'scale':1,'p':1, 'ckpt':'/home/wzfei/code/KGRRlib/pretrain/NELL/NELL-model-rank-1000-epoch-100-1602499096.pt', 'ex_ckpt': '/home/wzfei/code/KGRRlib/pretrain/NELL/NELL_best_valid.model'},# 'ex_nbp/NELL/NELL_ExComplEX_Rank1000_RegN3_Lmbda0.05/best_valid.model'},
+                'FB400K':{'embedding_dim':400, 'margin':10, 'scale':1,'p':1, 'ckpt':'', 'ex_ckpt': '/home/wzfei/code/KGRRlib/pretrain/FB400K/best_valid-2.model'},
 
             }
 
@@ -495,7 +495,8 @@ if __name__ == "__main__":
             batch_entity_rankings, batch_ranked_entity = reasoner.nbp.get_all_entity_rankings(
                         batch_fvar_emb, score="cos")
             query_graph.var_assign.update({'f': batch_ranked_entity[:, :num_candidate]})
-
+            query_graph.var_domain['f']['ranking2entity'] = batch_ranked_entity
+            query_graph.var_domain['f']['entity2ranking'] = batch_entity_rankings
         # var_assign = {}
         # var_assign.update({'f': batch_ranked_entity[:, :num_candidate]})
 

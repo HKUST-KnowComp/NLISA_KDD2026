@@ -185,7 +185,7 @@ class Reasoner:
 
     def cache_adaptive_values(self, kg, observed_kg, ex_nbp, is_cached=True):
         if is_cached:
-            self.cache_ada = torch.load(f"pretrain/{kg}/cache_ada.pt")
+            self.cache_ada = torch.load(f"/home/wzfei/code/KGRRlib/pretrain/{kg}/cache_ada.pt")
         else:
             self.cache_ada = torch.zeros(ex_nbp.num_entities, ex_nbp.num_relations)
             from tqdm import trange
@@ -222,6 +222,18 @@ class Reasoner:
             # scaled_scores = batch_scores * scalings.unsqueeze(-1)
             scaled_scores = torch.exp(batch_logits - scalings.unsqueeze(-1))
             clamp_scores = torch.clamp(scaled_scores, 0, 1)
+            for i, h_index in enumerate(h_ids):
+                    r_index = r_ids[i]
+                    observed_t_list = observed_kg.hr2t[(h_index, r_index)]
+                    if 'f' in  atomic.tail.name:
+                        domain_list = var_assign[atomic.tail.name][i].tolist()
+                    else:
+                        domain_list = var_domain[atomic.tail.name]['ranking2entity'][i].tolist()
+                    selected_t_set = set(observed_t_list).intersection(set(domain_list))
+                    if len(selected_t_set) > 0:
+                        id_rank = var_domain[atomic.tail.name]['entity2ranking'][i][list(selected_t_set)]
+                        clamp_scores[i][id_rank] = 1
+
             return clamp_scores
         
         to_scale = batch_logits.clone() #(N, num_e/f)
