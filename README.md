@@ -22,7 +22,7 @@ conda install networkx
 ### 1.2 Benchmark and data
 
 We use three benchmark including  Tree Form Queries: BetaE BENCHMARK (https://github.com/snap-stanford/KGReasoning), GENERAL EFO1 Queries: Real EFO1 BENCHMARK
-(https://github.com/HKUST-KnowComp/FIT), and LARGE SCALE TREE-FORM QUERIES: SMORE  BENCHMARK (https://github.com/google-research/smore). We convert the aforementioned benchmarks, including knowledge graphs and queries, into a uniform format, which can be accessed (https://drive.google.com/drive/folders/19Ps4yMv1QIvzkfihTReWO5VPuMzw8CaU?usp=share_link). Then, after unzipping the query data. an example data folder should look like this:
+(https://github.com/HKUST-KnowComp/FIT), and LARGE SCALE TREE-FORM QUERIES: SMORE  BENCHMARK (https://github.com/google-research/smore). We convert the aforementioned benchmarks, including knowledge graphs and queries, into a uniform format, where (data will open accessed when paper is accepted). Then, after unzipping the query data. an example data folder should look like this:
 ```
 data/FB15k-237/
   - kgindex.json
