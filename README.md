@@ -1,6 +1,6 @@
-# NEURAL LOGICAL INDEX FOR FAST KNOWLEDGE GRAPH COMPLEX QUERY ANSWERING
+# Efficient and Scalable Neural-Symbolic Search for Complex Query Answering over Incomplete Knowledge Graphs
 
-This repository is for implementation for the paper "NEURAL LOGICAL INDEX FOR FAST KNOWLEDGE GRAPH COMPLEX QUERY ANSWERING".
+This repository is for implementation for the paper "Efficient and Scalable Neural-Symbolic Search for Complex Query Answering over Incomplete Knowledge Graphs".
 
 
 ## 1 Preparation
